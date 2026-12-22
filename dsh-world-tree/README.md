@@ -2,7 +2,7 @@
 
 <img src="docs/screenshots/settings.png" width="860" alt="设置 → 私有知识库">
 
-`v1.0.0` · `DSH 0.3.x` · `MIT` · 仓库：[1122438/We-Plugin2](https://github.com/1122438/We-Plugin2)
+`v1.0.1` · `DSH 0.3.x` · `MIT` · 仓库：[1122438/We-Plugin2](https://github.com/1122438/We-Plugin2)
 
 给模型的**私有搜索引擎**：可写、可查、有目录。
 
@@ -68,8 +68,9 @@ front-matter：`title / kind / aliases / tags / summary / blocked / source / use
 - 「管理」打开弹层：
   - **本对话引用知识库** switch：开着时模型遇到设定 / 专有名词会先去 `kb_search`。
   - **下一次回答先搜一下知识库**：只对一轮生效，可点「撤回」取消。
+  - **搜索范围**：弹层里多选库（「所有库」或某几个库）。设了范围后，`kb_search` / `kb_read` / `kb_outline` 在工具层只允许这些库，`world-tree:index` 也只列它们；不选＝所有库。范围只管检索，**引用资料不受它限制**。
   - **引用**：引用某个条目或整个库（不限字数；已屏蔽的也能引用）。引用的资料会随每轮回答一起给模型，直到移除。
-- 状态存在 `sessions.json`（按 sessionId）；空状态不留记录。
+- 状态存在 `sessions.json`（按 sessionId）：enabled / pending / citations / kbScope；空状态不留记录。
 
 ## 自测
 
@@ -78,6 +79,7 @@ node test/unit.mjs     # core：front-matter / bigram / 切块 / 搜索 / 屏蔽
 node test/v2.test.mjs  # 原文 kind / 备注 / 库改名删除 / source 读法
 node test/v4.test.mjs  # 会话级状态读写
 node test/v5.test.mjs  # kind 兜底 / LIKE 转义 / 批量删除 / 会话回收 / 引用拼块 / readMax
+node test/v6.test.mjs  # kbScope：状态读写 + 工具层搜索范围
 ```
 
 ## 版本小记
@@ -88,3 +90,4 @@ node test/v5.test.mjs  # kind 兜底 / LIKE 转义 / 批量删除 / 会话回收
 - **v5** 批量选择模式、弹层配色与设置页统一、会话状态进入页面就读。
 - **v6** 去掉两条小提示；`原文/` 下 kind 兜底；提示词加「拆条目」与 `kb_outline`。
 - **v7** 五类目 + 标签规则；介绍/原文的可滚动读框；「正文」改称「介绍」；默认筛选「条目」；元数据统一到「人物」。
+- **v1.0.1** 会话级搜索范围 `kbScope`（提示词 + 工具层硬限制）；HTTP 路由显式 `auth: 'required'`，`engines.dsh >=0.3.0-rc.1`。

@@ -1,6 +1,6 @@
 {
   "name": "dsh-world-tree",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "World Tree — 私有知识库：给模型的本地搜索引擎。.md 真值 + SQLite FTS5 中文检索，条目与原文两种卡片，内置「知识库整理」agent 预设。",
   "keywords": [
     "dsh",
@@ -37,7 +37,8 @@
     "LICENSE"
   ],
   "engines": {
-    "node": "^22.19.0 || >=24.0.0"
+    "node": "^22.19.0 || >=24.0.0",
+    "dsh": ">=0.3.0-rc.1"
   },
   "scripts": {
     "test": "node test/run-all.mjs",

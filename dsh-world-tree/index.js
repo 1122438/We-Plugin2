@@ -100,7 +100,7 @@ function defineTextTool(spec) {
       schema: { type: 'string' },
       render: (_args, value) => [{ type: 'text', text: String(value) }],
     },
-    async execute(args) { return await spec.execute(args ?? {}) },
+    async execute(args, exec) { return await spec.execute(args ?? {}, exec) },
   }
   if (spec.isConcurrencySafe !== undefined) definition.isConcurrencySafe = () => spec.isConcurrencySafe
   return definition
@@ -111,6 +111,17 @@ function defineTextTool(spec) {
 function registerTools(ctx) {
   const disposers = []
 
+  /** 本对话的搜索范围（会话状态 kbScope：库 id 数组；空 = 不限） */
+  const scopeFor = (root, exec) => {
+    try {
+      const sessionId = exec?.agent?.id
+      if (typeof sessionId !== 'string' || sessionId === '') return []
+      return core.readSessionState(root, sessionId).kbScope
+    } catch { return [] }
+  }
+  const scopeNames = (registry, scope) => registry.kbs
+    .filter((kb) => scope.includes(kb.id)).map((kb) => kbLabel(kb)).join('、') || '（没有）'
+
   disposers.push(ctx.tools.register(defineTextTool({
     name: 'kb_search',
     description: '在私有知识库（World Tree）里按关键词找东西。问题涉及用户设定、专有名词、私有资料，或你拿不准的事时，先来这里翻一翻。返回若干卡片：标题、所属章节、摘要、命中片段、id；要细节再用 kb_read。这是关键词匹配（中文 bigram），不是语义搜索——换个说法可能就找到了。同一样东西查一次就够，不用反复搜；想先摸清库里有什么，用 kb_outline 看目录更快。命中的若来自「原文」，章节会写「原文」——那只是切出来的一段，读全文请用 kb_read(doc=…)。',
@@ -120,19 +131,26 @@ function registerTools(ctx) {
       limit: { type: 'integer', description: '返回条数 1–10，默认 5。' },
     },
     isConcurrencySafe: true,
-    async execute(args) {
+    async execute(args, exec) {
       const root = rootOf(ctx)
       const registry = core.ensureRoot(root)
       const query = String(args.query ?? '').trim()
       if (query === '') return 'kb_search: query 不能为空。'
       const limit = numberArg(args.limit, core.LIMITS.searchDefault, 1, core.LIMITS.searchMax)
+      const scope = scopeFor(root, exec)
       let targets = registry.kbs
       if (args.kb !== undefined && String(args.kb).trim() !== '') {
         const one = core.findKb(root, args.kb)
         if (one === undefined) {
           return `找不到知识库「${args.kb}」。可用的库：${registry.kbs.map((kb) => kbLabel(kb)).join('、')}`
         }
+        if (scope.length > 0 && !scope.includes(one.id)) {
+          return `kb_search: 本对话的搜索范围不含「${one.name}」。只能搜：${scopeNames(registry, scope)}。`
+        }
         targets = [one]
+      } else if (scope.length > 0) {
+        targets = registry.kbs.filter((kb) => scope.includes(kb.id))
+        if (targets.length === 0) return 'kb_search: 本对话的搜索范围里没有可用的库。'
       }
       const tokens = core.bigramTokens(query)
       const all = []
@@ -164,13 +182,22 @@ function registerTools(ctx) {
       offset: { type: 'integer', description: '从第几个字开始读（默认 0）；配合 max_chars 分页，长文不怕截断。' },
     },
     isConcurrencySafe: true,
-    async execute(args) {
+    async execute(args, exec) {
       const root = rootOf(ctx)
       const registry = core.ensureRoot(root)
       const cap = numberArg(args.max_chars, core.LIMITS.readDefault, 200, core.LIMITS.readMax)
-      const scoped = args.kb !== undefined && String(args.kb).trim() !== ''
-        ? [core.findKb(root, args.kb)].filter(Boolean)
-        : registry.kbs
+      const scope = scopeFor(root, exec)
+      let scoped
+      if (args.kb !== undefined && String(args.kb).trim() !== '') {
+        scoped = [core.findKb(root, args.kb)].filter(Boolean)
+        if (scope.length > 0 && !scoped.some((kb) => scope.includes(kb.id))) {
+          return `kb_read: 本对话的搜索范围不含这个库。只能读：${scopeNames(registry, scope)}。`
+        }
+      } else if (scope.length > 0) {
+        scoped = registry.kbs.filter((kb) => scope.includes(kb.id))
+      } else {
+        scoped = registry.kbs
+      }
 
       let text = ''
       if (args.id !== undefined && String(args.id).trim() !== '') {
@@ -234,18 +261,24 @@ function registerTools(ctx) {
       limit: { type: 'integer', description: '最多返回多少条，默认 100，最大 300。' },
     },
     isConcurrencySafe: true,
-    async execute(args) {
+    async execute(args, exec) {
       const root = rootOf(ctx)
       const registry = core.ensureRoot(root)
       const offset = numberArg(args.offset, 0, 0, 1000000)
       const limit = numberArg(args.limit, 100, 1, 300)
+      const scope = scopeFor(root, exec)
+      const scopedKbs = scope.length > 0 ? registry.kbs.filter((kb) => scope.includes(kb.id)) : registry.kbs
 
       if (args.doc !== undefined && String(args.doc).trim() !== '') {
         const rel = core.normalizeRelPath(String(args.doc))
         if (rel === null) return 'kb_outline: doc 必须是库内相对路径。'
-        const scoped = args.kb !== undefined && String(args.kb).trim() !== ''
-          ? [core.findKb(root, args.kb)].filter(Boolean)
-          : registry.kbs
+        let scoped = scopedKbs
+        if (args.kb !== undefined && String(args.kb).trim() !== '') {
+          scoped = [core.findKb(root, args.kb)].filter(Boolean)
+          if (scope.length > 0 && !scoped.some((kb) => scope.includes(kb.id))) {
+            return `kb_outline: 本对话的搜索范围不含这个库。只能看：${scopeNames(registry, scope)}。`
+          }
+        }
         for (const kb of scoped) {
           const info = core.readDoc(root, kb.id, rel)
           if (info === undefined) continue
@@ -261,18 +294,20 @@ function registerTools(ctx) {
       }
 
       if (args.kb === undefined || String(args.kb).trim() === '') {
-        const lines = [`知识库（World Tree）：${registry.kbs.length} 个库`]
-        registry.kbs.forEach((kb, index) => {
+        const lines = [`知识库（World Tree）：${scopedKbs.length} 个库`]
+        scopedKbs.forEach((kb, index) => {
           let stat = { docs: 0, cards: 0 }
           try { stat = core.stats(root, kb.id) } catch { /* ignore */ }
           lines.push(`  ${index + 1}) ${kb.name}（${kb.id}） · ${stat.docs} 条 · ${stat.cards} 块`)
         })
+        if (scope.length > 0) lines.push('（本对话的搜索范围只包括上面这些库。）')
         lines.push('用 kb_outline(kb="…") 看某个库的目录。')
         return lines.join('\n')
       }
 
       const kb = core.findKb(root, args.kb)
       if (kb === undefined) return `找不到知识库「${args.kb}」。可用的库：${registry.kbs.map((entry) => kbLabel(entry)).join('、')}`
+      if (scope.length > 0 && !scope.includes(kb.id)) return `kb_outline: 本对话的搜索范围不含「${kb.name}」。只能看：${scopeNames(registry, scope)}。`
       const docs = core.listDocs(root, kb.id)
       const lines = [`知识库「${kb.name}」（${kb.id}）：${docs.length} 条`]
       docs.slice(offset, offset + limit).forEach((doc, index) => {
@@ -480,6 +515,11 @@ async function route(ctx, op, body) {
       const patch = {}
       if (body.enabled !== undefined) patch.enabled = body.enabled === true
       if (body.pending !== undefined) patch.pending = body.pending === true
+      if (body.kbScope !== undefined) {
+        const known = new Set(core.ensureRoot(root).kbs.map((kb) => kb.id))
+        const ids = Array.isArray(body.kbScope) ? body.kbScope : []
+        patch.kbScope = [...new Set(ids.filter((id) => typeof id === 'string' && known.has(id)))]
+      }
       return { ok: true, state: core.writeSessionState(root, sessionId, patch) }
     }
     case 'citeadd': {
@@ -575,19 +615,28 @@ export function apply(ctx) {
           const state = core.readSessionState(root, sessionId)
           const parts = []
 
+          const registry = core.ensureRoot(root)
+          const scopeIds = state.kbScope
+          const scopedKbs = scopeIds.length > 0 ? registry.kbs.filter((kb) => scopeIds.includes(kb.id)) : registry.kbs
+          const scopedMenu = scopedKbs.map((kb) => `${kb.name}（${kb.id}）`).join('、')
+          const scopeNote = scopeIds.length > 0
+            ? `本对话只允许在这些库里查：${scopedMenu || '（没有可用库）'}。kb_search / kb_read / kb_outline 请用 kb 参数限定在这些库里，不要碰其它库。`
+            : ''
+
           if (state.pending === true) {
-            parts.push('【用户要你这一次回答前先查私有知识库：请先调用 kb_search（可先用 kb_outline 看目录）再回答。】')
+            parts.push(`【用户要你这一次回答前先查私有知识库：请先调用 kb_search（可先用 kb_outline 看目录）再回答。】${scopeIds.length > 0 ? '\n' + scopeNote : ''}`)
           }
 
           if (state.enabled === true) {
-            const registry = core.ensureRoot(root)
             let searchable = 0
-            for (const kb of registry.kbs) {
+            for (const kb of scopedKbs) {
               try { searchable += core.stats(root, kb.id).cards } catch { /* 单个库坏了不拖累其它 */ }
             }
             if (searchable > 0) {
-              const menu = registry.kbs.map((kb) => `${kb.name}（${kb.id}）`).join('、')
-              parts.push(`私有知识库「World Tree」已启用，可用库：${menu}。\n遇到可能记在里面的东西——用户设定、专有名词、私有资料，或你拿不准的事——先去 kb_search 翻一翻；要细节再用 kb_read；想快速了解整个库，用 kb_outline 看目录。想把什么记下来，就用 kb_write。不要凭记忆回答这类事。\n回答时直接用内容说事，末尾不用列「来源：…」或卡片 / 原文路径；对方问起出处再给。`)
+              const lead = scopeIds.length > 0
+                ? `私有知识库「World Tree」已启用。${scopeNote}`
+                : `私有知识库「World Tree」已启用，可用库：${scopedMenu}。`
+              parts.push(`${lead}\n遇到可能记在里面的东西——用户设定、专有名词、私有资料，或你拿不准的事——先去 kb_search 翻一翻；要细节再用 kb_read；想快速了解整个库，用 kb_outline 看目录。想把什么记下来，就用 kb_write。不要凭记忆回答这类事。\n回答时直接用内容说事，末尾不用列「来源：…」或卡片 / 原文路径；对方问起出处再给。`)
             }
           }
 
@@ -625,6 +674,7 @@ export function apply(ctx) {
       const register = (op) => host.webServer.register({
         kind: 'exact',
         path: `/world-tree/${op}`,
+        auth: 'required',
         handler: async (request, response) => {
           if (request.method !== 'POST') {
             response.writeHead(405, { allow: 'POST' })

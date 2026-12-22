@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1 — 2026-12-22
+
+- 所有 `/world-tree/*` HTTP 路由显式 `auth: 'required'`（走 DSH `webserver/authorize` 路由准入）；`engines.dsh` 收紧到 `>=0.3.0-rc.1`。
+- 新增会话级「搜索范围」`kbScope`：弹层里可多选库（不选＝所有库）。`world-tree:index` 提示词只列范围内的库；`kb_search` / `kb_read` / `kb_outline` 在工具层按 `exec.agent.id` 读会话状态，硬限制在范围内。
+- `sessions.json` 的会话状态新增 `kbScope`；判断「空状态」时也看它（设了范围就不删记录）。
+- 测试：新增 v6（kbScope）与 v4 状态期望值同步。
+
 ## 1.0.0 — 2026-12-20
 
 首个公开发布。测试：5 个测试文件（含客户端冒烟）全绿。

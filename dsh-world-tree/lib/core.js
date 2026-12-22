@@ -928,6 +928,8 @@ export function readSessionState(root, sessionId) {
     enabled: raw?.enabled === true,
     pending: raw?.pending === true,
     citations: Array.isArray(raw?.citations) ? raw.citations : [],
+    // 本对话的搜索范围：库 id 列表；空 = 所有库。
+    kbScope: Array.isArray(raw?.kbScope) ? raw.kbScope.filter((id) => typeof id === 'string' && id !== '') : [],
   }
 }
 
@@ -937,6 +939,7 @@ export function writeSessionState(root, sessionId, patch) {
   const next = { ...current, ...patch }
   // 空状态不留记录：sessions.json 以前只增不减，关掉的对话会永远躺在里面。
   const empty = next.enabled !== true && next.pending !== true && (!Array.isArray(next.citations) || next.citations.length === 0)
+    && (!Array.isArray(next.kbScope) || next.kbScope.length === 0)
   if (empty) delete all[sessionId]
   else all[sessionId] = next
   writeSessionStates(root, all)

@@ -105,6 +105,9 @@ window.__ModuleLoader__.load({
         'dock.title': '私有知识库 · 本对话',
         'dock.enable': '本对话引用知识库',
         'dock.enableHint': '开着：遇到设定、专有名词、私有资料，模型会先去查一查；关着：不主动查。',
+        'dock.scope': '搜索范围',
+        'dock.scopeHint': '只在这几个库里搜索；不选就是所有库。',
+        'dock.scopeAll': '所有库',
         'dock.pending': '下一次回答先搜一下知识库',
         'dock.pendingHint': '只对这一轮生效，发完这一条自动恢复。',
         'dock.pendingCancel': '撤回',
@@ -219,6 +222,9 @@ window.__ModuleLoader__.load({
         'dock.title': 'Private Knowledge Base · this chat',
         'dock.enable': 'Use the knowledge base in this chat',
         'dock.enableHint': 'On: for settings, terms and private facts the model checks the knowledge base first. Off: it does not.',
+        'dock.scope': 'Search scope',
+        'dock.scopeHint': 'Only search these libraries; none selected means all.',
+        'dock.scopeAll': 'All libraries',
         'dock.pending': 'Search the knowledge base on the next answer',
         'dock.pendingHint': 'One-shot: applies to the next answer only.',
         'dock.pendingCancel': 'Undo',
@@ -476,6 +482,13 @@ window.__ModuleLoader__.load({
 .wt-switch[data-on="true"]::after { transform: translateX(16px); background: #fff; }
 .wt-switch:disabled { opacity: .5; cursor: default; }
 .wt-pending-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.wt-scope { display: flex; flex-wrap: wrap; gap: 6px; }
+.wt-scope-chip { border: 1px solid var(--dsw-alias-border-l2); border-radius: 999px; background: transparent;
+  color: var(--dsw-alias-label-secondary); font-size: 11.5px; padding: 3px 10px; cursor: pointer; font-family: inherit; }
+.wt-scope-chip:hover:not(:disabled) { color: var(--dsw-alias-label-primary); }
+.wt-scope-chip[data-on="true"] { border-color: var(--dsw-specific-accent, #4d6bfe);
+  color: var(--dsw-specific-accent, #4d6bfe); background: color-mix(in srgb, var(--dsw-specific-accent, #4d6bfe) 10%, transparent); }
+.wt-scope-chip:disabled { opacity: .5; cursor: default; }
 .wt-cite-list { display: flex; flex-direction: column; gap: 1px; max-height: 220px; overflow-y: auto;
   border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; padding: 4px; }
 .wt-cite-row { display: flex; align-items: center; gap: 7px; padding: 5px 6px; border-radius: 6px; }
@@ -1361,6 +1374,11 @@ function fmtTime(ms) {
         applyState(await post('sessset', { sessionId, pending: false }))
         setBusy(false)
       }
+      const setScope = async (kbScope) => {
+        setBusy(true)
+        applyState(await post('sessset', { sessionId, kbScope }))
+        setBusy(false)
+      }
       const cite = async (body) => {
         setBusy(true)
         applyState(await post('citeadd', { sessionId, ...body }))
@@ -1396,6 +1414,7 @@ function fmtTime(ms) {
       const citations = state !== null && Array.isArray(state.citations) ? state.citations : []
       const allDocs = pick !== null && Array.isArray(pick.docs) ? pick.docs : []
       const kbs = pick !== null && Array.isArray(pick.kbs) ? pick.kbs : []
+      const scopeIds = state !== null && Array.isArray(state.kbScope) ? state.kbScope : []
       const needle = q.trim().toLowerCase()
       const visibleDocs = needle === ''
         ? allDocs
@@ -1430,6 +1449,26 @@ function fmtTime(ms) {
             'data-on': enabled ? 'true' : undefined, disabled: busy || state === null,
             onClick: () => void setEnabled(!enabled),
           }),
+        ]),
+        kbs.length <= 1 ? null : h('div', { key: 'scope', className: 'wt-modal-section' }, [
+          h('h4', { key: 't' }, tr('dock.scope')),
+          h('p', { key: 'h', className: 'wt-note' }, tr('dock.scopeHint')),
+          h('div', { key: 'c', className: 'wt-scope' }, [
+            h('button', {
+              key: '__all', type: 'button', className: 'wt-scope-chip',
+              'data-on': scopeIds.length === 0 ? 'true' : undefined,
+              'aria-pressed': scopeIds.length === 0, disabled: busy,
+              onClick: () => void setScope([]),
+            }, tr('dock.scopeAll')),
+            ...kbs.map((kb) => h('button', {
+              key: kb.id, type: 'button', className: 'wt-scope-chip',
+              'data-on': scopeIds.includes(kb.id) ? 'true' : undefined,
+              'aria-pressed': scopeIds.includes(kb.id), disabled: busy,
+              onClick: () => void setScope(scopeIds.includes(kb.id)
+                ? scopeIds.filter((item) => item !== kb.id)
+                : [...scopeIds, kb.id]),
+            }, kb.name)),
+          ]),
         ]),
         h('div', { key: 'pending', className: 'wt-pending-row' }, [
           h('button', {

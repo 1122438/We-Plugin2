@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const dir = dirname(fileURLToPath(import.meta.url))
-const files = ['unit.mjs', 'v2.test.mjs', 'v4.test.mjs', 'v5.test.mjs', 'client.test.mjs']
+const files = ['unit.mjs', 'v2.test.mjs', 'v4.test.mjs', 'v5.test.mjs', 'v6.test.mjs', 'client.test.mjs']
 let failed = 0
 for (const file of files) {
   const result = spawnSync(process.execPath, [join(dir, file)], { stdio: 'inherit' })

@@ -10,7 +10,7 @@ const ok = (label, cond) => { if (cond) console.log('  ok   ' + label); else { f
 const root = mkdtempSync(join(tmpdir(), 'world-tree-v4-'))
 try {
   core.ensureRoot(root)
-  ok('default state', JSON.stringify(core.readSessionState(root, 's1')) === JSON.stringify({ enabled: false, pending: false, citations: [] }))
+  ok('default state', JSON.stringify(core.readSessionState(root, 's1')) === JSON.stringify({ enabled: false, pending: false, citations: [], kbScope: [] }))
   let st = core.writeSessionState(root, 's1', { enabled: true })
   ok('enabled set', st.enabled === true && core.readSessionState(root, 's1').enabled === true)
   st = core.writeSessionState(root, 's1', { pending: true })

@@ -489,6 +489,8 @@ window.__ModuleLoader__.load({
 .wt-scope-chip[data-on="true"] { border-color: var(--dsw-specific-accent, #4d6bfe);
   color: var(--dsw-specific-accent, #4d6bfe); background: color-mix(in srgb, var(--dsw-specific-accent, #4d6bfe) 10%, transparent); }
 .wt-scope-chip:disabled { opacity: .5; cursor: default; }
+.wt-kbcite { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.wt-kbcite-label { font-size: 11.5px; color: var(--dsw-alias-label-secondary); margin-right: 2px; }
 .wt-cite-list { display: flex; flex-direction: column; gap: 1px; max-height: 220px; overflow-y: auto;
   border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; padding: 4px; }
 .wt-cite-row { display: flex; align-items: center; gap: 7px; padding: 5px 6px; border-radius: 6px; }
@@ -1500,10 +1502,16 @@ function fmtTime(ms) {
             key: 'search', className: 'wt-input', value: q, placeholder: tr('dock.search'),
             onChange: (event) => setQ(event.target.value),
           }),
-          kbs.length === 0 ? null : h('div', { key: 'kbs', className: 'wt-row' }, kbs.map((kb) => h('button', {
-            key: kb.id, type: 'button', className: 'wt-btn wt-btn-sm', disabled: busy || isCitedKb(kb),
-            onClick: () => void cite({ kind: 'kb', kb: kb.id }),
-          }, tr('dock.citeKb') + ' · ' + kb.name + (isCitedKb(kb) ? ' ✓' : '')))),
+          kbs.length === 0 ? null : h('div', { key: 'kbs', className: 'wt-kbcite' }, [
+            h('span', { key: 'l', className: 'wt-kbcite-label' }, tr('dock.citeKb')),
+            ...kbs.map((kb) => h('button', {
+              key: kb.id, type: 'button', className: 'wt-scope-chip',
+              'data-on': isCitedKb(kb) ? 'true' : undefined,
+              title: tr('dock.citeKb') + ' · ' + kb.name,
+              disabled: busy || isCitedKb(kb),
+              onClick: () => void cite({ kind: 'kb', kb: kb.id }),
+            }, kb.name + (isCitedKb(kb) ? ' ✓' : ''))),
+          ]),
           h('div', { key: 'docs', className: 'wt-cite-list' }, visibleDocs.length === 0
             ? h('p', { className: 'wt-note' }, tr('dock.empty'))
             : visibleDocs.map((doc) => h('div', { key: doc.kb + ':' + doc.path, className: 'wt-cite-row' }, [

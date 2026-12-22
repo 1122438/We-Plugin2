@@ -359,11 +359,11 @@ window.__ModuleLoader__.load({
 /* ── 条目列（左栏）：可读性优先 ── */
 .wt-list { width: 100%; max-height: 680px; overflow-y: auto;
   border: 1px solid var(--dsw-alias-border-l1); border-radius: 14px;
-  background: var(--dsw-alias-bg-layer-2); padding: 6px; display: flex; flex-direction: column; gap: 2px;
+  background: var(--dsw-alias-bg-layer-2); padding: 8px; display: flex; flex-direction: column; gap: 4px;
   box-sizing: border-box; scrollbar-width: thin;
   scrollbar-color: var(--dsw-alias-border-l2) transparent; }
-.wt-item { display: flex; flex-direction: column; gap: 4px; align-items: stretch; text-align: left;
-  padding: 10px 14px; border-radius: 10px; border: 0; background: transparent; cursor: pointer;
+.wt-item { display: flex; flex-direction: column; gap: 5px; align-items: stretch; text-align: left;
+  padding: 13px 14px; padding-right: 33%; border-radius: 10px; border: 0; background: transparent; cursor: pointer;
   color: var(--dsw-alias-label-primary); width: 100%; box-sizing: border-box;
   transition: background .12s ease, box-shadow .12s ease; }
 .wt-item:hover { background: color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent); }
@@ -378,7 +378,7 @@ window.__ModuleLoader__.load({
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wt-item[data-active="true"] .wt-item-title { font-weight: 600; }
 .wt-item-cat { flex: 0 0 auto; margin-left: auto; font-size: 11px; line-height: 1.5; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
-.wt-item-summary { font-size: 12.5px; line-height: 1.65; color: var(--dsw-alias-label-secondary);
+.wt-item-summary { font-size: 11.5px; line-height: 1.55; color: var(--dsw-alias-label-secondary); opacity: .68;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wt-kind { flex: 0 0 auto; font-size: 10px; line-height: 16px; padding: 0 5px; border-radius: 4px;
   border: 1px solid var(--dsw-alias-border-l2); color: var(--dsw-alias-label-secondary); white-space: nowrap; }

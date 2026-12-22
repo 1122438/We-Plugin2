@@ -46,6 +46,7 @@ window.__ModuleLoader__.load({
         'summaryShort': '摘要',
         'aliasesShort': '别名',
         'tagsShort': '标签',
+        'backToList': '返回列表',
         'tagsField': '标签（逗号分隔）',
         'bodyField': '介绍',
         'conflict': '文件在别处被改过了 —— 重新打开它再保存一次。',
@@ -167,6 +168,7 @@ window.__ModuleLoader__.load({
         'summaryShort': 'Summary',
         'aliasesShort': 'Aliases',
         'tagsShort': 'Tags',
+        'backToList': 'Back to list',
         'tagsField': 'Tags (comma separated)',
         'bodyField': 'Introduction',
         'conflict': 'The file changed elsewhere — reopen it and save again.',
@@ -1065,43 +1067,45 @@ function fmtTime(ms) {
           ]),
         ]),
 
-        h('div', { key: 'toolbar', className: 'wt-toolbar' }, [
-          h(KbPicker, {
-            key: 'kb', kbs, value: kb,
-            onChange: (id) => void switchKb(id),
-          }),
-          h('div', { key: 'tabs', className: 'wt-tabs', role: 'tablist' }, ['all', 'entry', 'source'].map((value) => h('button', {
-            key: value, type: 'button', role: 'tab', 'aria-selected': kindFilter === value,
-            className: 'wt-tab', 'data-active': kindFilter === value ? 'true' : undefined,
-            onClick: () => { setKindFilter(value); setCatFilter(''); setCheckedPaths([]) },
-          }, tr('kind.' + value)))),
-          h('input', {
-            key: 'q', className: 'wt-input wt-grow', value: query, placeholder: tr('filter'),
-            style: { flex: '1 1 180px' },
-            onChange: (event) => { setQuery(event.target.value); setCheckedPaths([]) },
-          }),
-          h('label', { key: 'b', className: 'wt-onlyblocked' }, [
-            h('input', {
-              key: 'c', type: 'checkbox', checked: onlyBlocked,
-              onChange: (event) => { setOnlyBlocked(event.target.checked); setCheckedPaths([]) },
+        ...(doc === null ? [
+          h('div', { key: 'toolbar', className: 'wt-toolbar' }, [
+            h(KbPicker, {
+              key: 'kb', kbs, value: kb,
+              onChange: (id) => void switchKb(id),
             }),
-            h('span', { key: 't' }, tr('onlyBlocked')),
+            h('div', { key: 'tabs', className: 'wt-tabs', role: 'tablist' }, ['all', 'entry', 'source'].map((value) => h('button', {
+              key: value, type: 'button', role: 'tab', 'aria-selected': kindFilter === value,
+              className: 'wt-tab', 'data-active': kindFilter === value ? 'true' : undefined,
+              onClick: () => { setKindFilter(value); setCatFilter(''); setCheckedPaths([]) },
+            }, tr('kind.' + value)))),
+            h('input', {
+              key: 'q', className: 'wt-input wt-grow', value: query, placeholder: tr('filter'),
+              style: { flex: '1 1 180px' },
+              onChange: (event) => { setQuery(event.target.value); setCheckedPaths([]) },
+            }),
+            h('label', { key: 'b', className: 'wt-onlyblocked' }, [
+              h('input', {
+                key: 'c', type: 'checkbox', checked: onlyBlocked,
+                onChange: (event) => { setOnlyBlocked(event.target.checked); setCheckedPaths([]) },
+              }),
+              h('span', { key: 't' }, tr('onlyBlocked')),
+            ]),
           ]),
-        ]),
 
-        (kindFilter === 'source' || cats.length === 0) ? null : h('div', { key: 'catrow', className: 'wt-catrow' }, [
-          h('span', { key: 'cl', className: 'wt-cat-label' }, tr('cat.label')),
-          h('button', {
-            key: 'call', type: 'button', className: 'wt-cat-chip',
-            'data-active': catFilter === '' ? 'true' : undefined, 'aria-pressed': catFilter === '',
-            onClick: () => { setCatFilter(''); setCheckedPaths([]) },
-          }, tr('cat.all')),
-          ...cats.map(([name, n]) => h('button', {
-            key: name, type: 'button', className: 'wt-cat-chip',
-            'data-active': catFilter === name ? 'true' : undefined, 'aria-pressed': catFilter === name,
-            onClick: () => { setCatFilter(catFilter === name ? '' : name); setCheckedPaths([]) },
-          }, [name, h('span', { key: 'n', className: 'wt-cat-n' }, String(n))])),
-        ]),
+          (kindFilter === 'source' || cats.length === 0) ? null : h('div', { key: 'catrow', className: 'wt-catrow' }, [
+            h('span', { key: 'cl', className: 'wt-cat-label' }, tr('cat.label')),
+            h('button', {
+              key: 'call', type: 'button', className: 'wt-cat-chip',
+              'data-active': catFilter === '' ? 'true' : undefined, 'aria-pressed': catFilter === '',
+              onClick: () => { setCatFilter(''); setCheckedPaths([]) },
+            }, tr('cat.all')),
+            ...cats.map(([name, n]) => h('button', {
+              key: name, type: 'button', className: 'wt-cat-chip',
+              'data-active': catFilter === name ? 'true' : undefined, 'aria-pressed': catFilter === name,
+              onClick: () => { setCatFilter(catFilter === name ? '' : name); setCheckedPaths([]) },
+            }, [name, h('span', { key: 'n', className: 'wt-cat-n' }, String(n))])),
+          ]),
+        ] : []),
 
         loading ? h('p', { key: 'loading', className: 'wt-empty' }, tr('loading')) : null,
         failed === null ? null : h('p', { key: 'err', className: 'wt-note wt-err' }, failed),
@@ -1197,8 +1201,8 @@ function fmtTime(ms) {
           ]),
         ]),
 
-        h('div', { key: 'main', className: 'wt-main' }, [
-          h('div', { key: 'list', className: 'wt-list' }, [
+        h('div', { key: 'main', className: 'wt-main' + (doc === null ? ' wt-listpane' : ' wt-detail') }, [
+          doc === null ? h('div', { key: 'list', className: 'wt-list' }, [
             selectMode
               ? h('div', { key: 'listhead', className: 'wt-listhead' }, [
                 h('label', { key: 'all', className: 'wt-checkall' }, [
@@ -1250,20 +1254,18 @@ function fmtTime(ms) {
                   h('span', { key: 'h', className: 'wt-item-head' }, [
                     h('span', { key: 't', className: 'wt-item-title' }, entry.title === '' ? entry.path : entry.title),
                     entry.blocked === true ? h('span', { key: 'b', className: 'wt-kind wt-kind-blocked' }, tr('blockedBadge')) : null,
+                    listPathHint(entry) === '' ? null : h('span', { key: 'c', className: 'wt-item-cat' }, listPathHint(entry)),
                   ]),
-                  listPathHint(entry) === '' ? null : h('span', { key: 'p', className: 'wt-item-path' }, listPathHint(entry)),
+                  entry.summary === '' || entry.summary === undefined ? null : h('span', { key: 's', className: 'wt-item-summary' }, entry.summary),
                 ]),
               ])),
-          ]),
+          ]) : null,
 
-          h('div', { key: 'editor', className: 'wt-editor' }, doc === null
-            ? h('div', { className: 'wt-empty-editor' }, [
-              h('p', { key: 'a', className: 'wt-empty-big' }, tr('pick')),
-              h('p', { key: 'b', className: 'wt-note' }, tr('pickHint')),
-            ])
-            : [
+          doc === null ? null : h('div', { key: 'editor', className: 'wt-editor' }, [
               h('div', { key: 'head', className: 'wt-doc-head' }, [
                 h('div', { key: 'info', className: 'wt-doc-info' }, [
+                  h('button', { key: 'back', type: 'button', className: 'wt-back', onClick: closeDoc }, '← ' + tr('backToList')),
+                  h('h3', { key: 't', className: 'wt-doc-title' }, title === '' ? doc.path : title),
                   h('div', { key: 'p', className: 'wt-doc-path' }, doc.path),
                   h('div', { key: 'm', className: 'wt-doc-meta' },
                     (doc.front.kind === 'source' ? tr('sourceBadge') + ' · ' : '') + tr('updated') + ' ' + fmtTime(doc.mtimeMs)),
@@ -1273,10 +1275,6 @@ function fmtTime(ms) {
                     key: 'mode', type: 'button', className: 'wt-btn wt-btn-sm',
                     onClick: () => setViewMode(viewMode === 'read' ? 'edit' : 'read'),
                   }, viewMode === 'read' ? tr('edit') : tr('readMode')),
-                  h('button', {
-                    key: 'close', type: 'button', className: 'wt-btn wt-btn-sm',
-                    onClick: closeDoc, title: tr('closeHint'), 'aria-label': tr('closeHint'),
-                  }, tr('close') + ' ✕'),
                 ]),
               ]),
               viewMode === 'read'

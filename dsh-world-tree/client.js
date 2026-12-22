@@ -16,10 +16,11 @@ window.__ModuleLoader__.load({
     const DICTS = {
       zh: {
         'title': '私有知识库',
-        'lead': 'World Tree —— 给模型的私有搜索引擎。真值是 ~/.dsh/knowledge 下的 .md 文件；这里可以看、改、筛选、屏蔽。',
+        'lead': 'World Tree —— 给模型的私有搜索引擎。真值是 ~/.dsh/knowledge 下的 .md 文件。',
         'kb': '库',
-        'filter': '筛选：标题 / 路径 / 标签',
+        'filter': '搜索标题、路径、标签…',
         'onlyBlocked': '只看已屏蔽',
+        'more': '更多',
         'newKb': '新建库',
         'newDoc': '新建条目',
         'reindex': '重建索引',
@@ -136,10 +137,11 @@ window.__ModuleLoader__.load({
       },
       en: {
         'title': 'Private Knowledge Base',
-        'lead': 'World Tree — a private search engine for the model. Truth is plain .md files under ~/.dsh/knowledge; view, edit, filter and block here.',
+        'lead': 'World Tree — a private search engine for the model. Truth is plain .md files under ~/.dsh/knowledge.',
         'kb': 'Library',
-        'filter': 'Filter: title / path / tags',
+        'filter': 'Search title, path, tags…',
         'onlyBlocked': 'Blocked only',
+        'more': 'More',
         'newKb': 'New library',
         'newDoc': 'New entry',
         'reindex': 'Rebuild index',
@@ -277,14 +279,27 @@ window.__ModuleLoader__.load({
     }
 
     const CSS = `
-.wt-section { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 860px; padding-bottom: 40px; }
-.wt-head { display: flex; flex-direction: column; gap: 7px; }
-.wt-h2 { font-size: 15px; font-weight: 600; margin: 0; line-height: 1.4; }
-.wt-lead { font-size: 12.5px; line-height: 1.7; margin: 0; color: var(--dsw-alias-label-secondary); max-width: 720px; }
+.wt-section { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 880px; padding-bottom: 48px; }
+.wt-head { display: flex; flex-direction: column; gap: 6px; }
+.wt-headrow { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.wt-headline { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1 1 300px; }
+.wt-titlerow { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.wt-h2 { font-size: 19px; font-weight: 600; margin: 0; line-height: 1.35; letter-spacing: .01em; }
+.wt-lead { font-size: 12.5px; line-height: 1.65; margin: 0; color: var(--dsw-alias-label-secondary); max-width: 640px; }
+.wt-count { font-size: 11.5px; margin: 0; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
+.wt-headactions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 0 0 auto; }
+.wt-more { position: relative; display: inline-flex; }
+.wt-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; min-width: 152px; padding: 5px;
+  display: flex; flex-direction: column; gap: 1px; border-radius: 10px;
+  border: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-overlay);
+  box-shadow: 0 14px 36px rgb(0 0 0 / .35); }
+.wt-menu-item { height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; text-align: left;
+  color: var(--dsw-alias-label-primary); font-size: 12px; font-family: inherit; cursor: pointer; white-space: nowrap; }
+.wt-menu-item:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent); }
+.wt-menu-item:disabled { opacity: .45; cursor: default; }
+.wt-menu-item[data-danger="true"] { color: var(--dsw-alias-state-error-primary); }
+.wt-menu-sep { height: 1px; margin: 4px 2px; background: var(--dsw-alias-border-l1); }
 .wt-toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.wt-toolbar-actions { margin-top: -6px; }
-.wt-count { font-size: 11.5px; margin: 0; color: var(--dsw-alias-label-secondary); }
-.wt-count-inline { margin-left: auto; white-space: nowrap; }
 .wt-input, .wt-textarea {
   border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px;
   background: var(--dsw-alias-bg-layer-3, rgba(128,128,128,.08)); color: var(--dsw-alias-label-primary);
@@ -299,10 +314,10 @@ window.__ModuleLoader__.load({
 /* 库选择：自绘下拉，文字居中（原生 select 的选项在 Windows 上没法居中） */
 .wt-picker { position: relative; display: inline-block; flex: 0 0 auto; }
 .wt-picker-btn {
-  position: relative; height: 30px; min-width: 132px; padding: 0 26px 0 12px;
+  position: relative; height: 30px; min-width: 0; padding: 0 26px 0 12px;
   border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px;
   background: var(--dsw-alias-bg-layer-3, rgba(128,128,128,.08)); color: var(--dsw-alias-label-primary);
-  font-size: 12.5px; cursor: pointer; text-align: center; white-space: nowrap;
+  font-size: 12.5px; cursor: pointer; text-align: left; white-space: nowrap;
 }
 .wt-picker-btn:hover { border-color: var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-overlay); }
 .wt-picker-caret { position: absolute; right: 9px; top: 50%; transform: translateY(-50%);
@@ -316,7 +331,7 @@ window.__ModuleLoader__.load({
 .wt-picker-option {
   height: 28px; padding: 0 12px; border: 0; border-radius: 6px; cursor: pointer;
   background: transparent; color: var(--dsw-alias-label-primary);
-  font-size: 12.5px; text-align: center; white-space: nowrap;
+  font-size: 12.5px; text-align: left; white-space: nowrap;
 }
 .wt-picker-option:hover { background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent); }
 .wt-picker-option[data-active="true"] { background: color-mix(in srgb, var(--dsw-specific-accent, #4d6bfe) 22%, transparent); }
@@ -324,10 +339,10 @@ window.__ModuleLoader__.load({
 .wt-btn {
   height: 30px; padding: 0 12px; border-radius: 8px; cursor: pointer;
   border: 1px solid var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary);
+  background: transparent; color: var(--dsw-alias-label-primary);
   font-size: 12.5px; white-space: nowrap;
 }
-.wt-btn:hover:not(:disabled) { background: var(--dsw-alias-bg-overlay); }
+.wt-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent); }
 .wt-btn[data-primary="true"] {
   border-color: transparent;
   background: var(--dsw-specific-accent, #4d6bfe);
@@ -338,10 +353,12 @@ window.__ModuleLoader__.load({
 .wt-btn[data-danger="true"] { color: var(--dsw-alias-state-error-primary); }
 .wt-btn:disabled { opacity: .45; cursor: default; }
 .wt-btn-sm { height: 24px; padding: 0 9px; font-size: 11.5px; }
-.wt-main { display: flex; gap: 16px; align-items: flex-start; }
+.wt-main { display: flex; gap: 0; align-items: stretch; overflow: hidden;
+  border: 1px solid var(--dsw-alias-border-l1); border-radius: 14px; background: var(--dsw-alias-bg-layer-2); }
 /* ── 条目列（左栏）：可读性优先 ── */
-.wt-list { flex: 0 0 236px; max-height: 640px; overflow-y: auto; border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px;
-  background: var(--dsw-alias-bg-layer-2); padding: 6px; display: flex; flex-direction: column; gap: 1px;
+.wt-list { flex: 0 0 248px; max-height: 680px; overflow-y: auto; border: 0;
+  border-right: 1px solid var(--dsw-alias-border-l1); border-radius: 0;
+  background: transparent; padding: 6px; display: flex; flex-direction: column; gap: 1px;
   box-sizing: border-box; scrollbar-width: thin;
   scrollbar-color: var(--dsw-alias-border-l2) transparent; }
 .wt-item { display: flex; flex-direction: column; gap: 3px; align-items: stretch; text-align: left;
@@ -365,9 +382,8 @@ window.__ModuleLoader__.load({
   border: 1px solid var(--dsw-alias-border-l2); color: var(--dsw-alias-label-secondary); white-space: nowrap; }
 .wt-kind-blocked { color: var(--dsw-alias-state-error-primary);
   border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 45%, transparent); }
-.wt-editor { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 12px;
-  border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px;
-  background: var(--dsw-alias-bg-layer-2); padding: 16px 18px; }
+.wt-editor { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 14px;
+  border: 0; border-radius: 0; background: transparent; padding: 18px 20px; }
 .wt-doc-head { display: flex; flex-direction: column; gap: 3px; padding-bottom: 10px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
 .wt-doc-path { font-size: 11.5px; color: var(--dsw-alias-label-secondary); word-break: break-all; }
 .wt-doc-meta { font-size: 11px; color: var(--dsw-alias-label-secondary); }
@@ -464,20 +480,20 @@ window.__ModuleLoader__.load({
 
 .wt-modal-scrim { position: fixed; inset: 0; z-index: 2000; background: rgb(0 0 0 / .55);
   display: grid; place-items: center; padding: 24px; }
-.wt-modal { width: 580px; max-width: min(580px, 100%); max-height: min(84vh, 780px); overflow-y: auto; box-sizing: border-box;
-  display: flex; flex-direction: column; gap: 14px; padding: 18px 20px 20px; border-radius: 16px;
+.wt-modal { width: 560px; max-width: min(560px, 100%); max-height: min(84vh, 780px); overflow-y: auto; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 16px; padding: 20px 22px 22px; border-radius: 18px;
   border: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary);
   box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
 .wt-modal-head { display: flex; align-items: center; gap: 8px; }
-.wt-modal-title { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.4;
+.wt-modal-title { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.4;
   display: inline-flex; align-items: center; gap: 6px; }
 .wt-modal-close { margin-left: auto; }
 .wt-modal-section { display: flex; flex-direction: column; gap: 8px;
   border-top: 1px solid var(--dsw-alias-border-l1); padding-top: 12px; }
 .wt-modal-section > h4 { margin: 0; font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
 .wt-switchrow { display: flex; align-items: center; justify-content: space-between; gap: 14px;
-  padding: 12px 14px; border-radius: 12px; border: 1px solid var(--dsw-alias-border-l1);
-  background: var(--dsw-alias-bg-layer-2); }
+  padding: 13px 15px; border-radius: 12px; border: 1px solid var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent); }
 .wt-switchrow-title { font-size: 13px; font-weight: 500; }
 .wt-switchrow-hint { margin: 2px 0 0; font-size: 11.5px; line-height: 1.55; color: var(--dsw-alias-label-secondary); }
 .wt-switch { position: relative; flex: 0 0 auto; width: 38px; height: 22px; padding: 0; border-radius: 999px;
@@ -598,7 +614,7 @@ function fmtTime(ms) {
           title: current === undefined ? '' : tr('kb') + '：' + current.name,
           onClick: () => setOpen(!open),
         }, [
-          h('span', { key: 'l' }, current === undefined ? '—' : current.name + ' · ' + current.id),
+          h('span', { key: 'l' }, current === undefined ? '—' : current.name),
           h('span', { key: 'c', className: 'wt-picker-caret', 'aria-hidden': true }, '▾'),
         ]),
         open ? h('div', { key: 'menu', className: 'wt-picker-menu', role: 'listbox' },
@@ -611,7 +627,7 @@ function fmtTime(ms) {
               setOpen(false)
               if (entry.id !== value) onChange(entry.id)
             },
-          }, entry.name + ' · ' + entry.id))) : null,
+          }, entry.name))) : null,
       ])
     }
 
@@ -724,6 +740,8 @@ function fmtTime(ms) {
       const [viewMode, setViewMode] = React.useState('read')
       const [checkedPaths, setCheckedPaths] = React.useState([])
       const [selectMode, setSelectMode] = React.useState(false)
+      const [moreOpen, setMoreOpen] = React.useState(false)
+      const moreRef = React.useRef(null)
 
       const applyDoc = React.useCallback((fresh) => {
         setDoc(fresh)
@@ -779,6 +797,15 @@ function fmtTime(ms) {
       }, [loadList])
 
       React.useEffect(() => { void boot() }, [boot])
+
+      React.useEffect(() => {
+        if (!moreOpen) return undefined
+        const onDown = (event) => { if (moreRef.current !== null && !moreRef.current.contains(event.target)) setMoreOpen(false) }
+        const onKey = (event) => { if (event.key === 'Escape') setMoreOpen(false) }
+        document.addEventListener('mousedown', onDown)
+        document.addEventListener('keydown', onKey)
+        return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
+      }, [moreOpen])
 
       const switchKb = async (kbId) => {
         setKb(kbId)
@@ -986,8 +1013,51 @@ function fmtTime(ms) {
         onKeyDown: onSectionKeyDown,
       }, [
         h('div', { key: 'head', className: 'wt-head' }, [
-          h('h2', { key: 'h', className: 'wt-h2' }, [h(TreeMark, { key: 'i' }), tr('title')]),
-          h('p', { key: 'lead', className: 'wt-lead' }, tr('lead')),
+          h('div', { key: 'hrow', className: 'wt-headrow' }, [
+            h('div', { key: 'hl', className: 'wt-headline' }, [
+              h('div', { key: 'tr', className: 'wt-titlerow' }, [
+                h('h2', { key: 'h', className: 'wt-h2' }, [h(TreeMark, { key: 'i' }), tr('title')]),
+                stateText === '' ? null : h('span', { key: 'cnt', className: 'wt-count' }, stateText),
+              ]),
+              h('p', { key: 'lead', className: 'wt-lead' }, tr('lead')),
+            ]),
+            h('div', { key: 'act', className: 'wt-headactions' }, [
+              h('button', {
+                key: 'nd', className: 'wt-btn', 'data-primary': 'true',
+                onClick: () => { setFailed(null); setDialog({ kind: 'newdoc', docKind: 'entry', path: '', title: '' }) },
+              }, tr('newDoc')),
+              h('button', {
+                key: 'ns', className: 'wt-btn',
+                onClick: () => { setFailed(null); setDialog({ kind: 'newdoc', docKind: 'source', path: '', title: '' }) },
+              }, tr('newSource')),
+              h('div', { key: 'more', className: 'wt-more', ref: moreRef }, [
+                h('button', {
+                  key: 'b', type: 'button', className: 'wt-btn',
+                  'aria-haspopup': 'menu', 'aria-expanded': moreOpen,
+                  onClick: () => setMoreOpen(!moreOpen),
+                }, tr('more') + ' ▾'),
+                moreOpen ? h('div', { key: 'm', className: 'wt-menu', role: 'menu' }, [
+                  h('button', {
+                    key: 'nb', type: 'button', role: 'menuitem', className: 'wt-menu-item',
+                    onClick: () => { setMoreOpen(false); setFailed(null); setDialog({ kind: 'newkb', name: '', description: '' }) },
+                  }, tr('newKb')),
+                  h('button', {
+                    key: 'ri', type: 'button', role: 'menuitem', className: 'wt-menu-item', disabled: busy,
+                    onClick: () => { setMoreOpen(false); void reindex() },
+                  }, tr('reindex')),
+                  h('div', { key: 'sep', className: 'wt-menu-sep', role: 'separator' }),
+                  h('button', {
+                    key: 'rn', type: 'button', role: 'menuitem', className: 'wt-menu-item',
+                    onClick: () => { setMoreOpen(false); setFailed(null); setDialog({ kind: 'renamekb', name: currentKb === undefined ? '' : (currentKb.name ?? ''), description: currentKb === undefined ? '' : (currentKb.description ?? '') }) },
+                  }, tr('renameKb')),
+                  h('button', {
+                    key: 'dk', type: 'button', role: 'menuitem', className: 'wt-menu-item', 'data-danger': 'true',
+                    onClick: () => { setMoreOpen(false); setFailed(null); setDialog({ kind: 'deletekb' }) },
+                  }, tr('deleteKb')),
+                ]) : null,
+              ]),
+            ]),
+          ]),
         ]),
 
         h('div', { key: 'toolbar', className: 'wt-toolbar' }, [
@@ -1002,25 +1072,9 @@ function fmtTime(ms) {
           }, tr('kind.' + value)))),
           h('input', {
             key: 'q', className: 'wt-input wt-grow', value: query, placeholder: tr('filter'),
-            style: { flex: '1 1 200px' },
+            style: { flex: '1 1 180px' },
             onChange: (event) => { setQuery(event.target.value); setCheckedPaths([]) },
           }),
-        ]),
-
-        h('div', { key: 'catrow', className: 'wt-catrow' }, [
-          ...(kindFilter === 'source' ? [] : [
-            h('span', { key: 'cl', className: 'wt-cat-label' }, tr('cat.label')),
-            h('button', {
-              key: 'call', type: 'button', className: 'wt-cat-chip',
-              'data-active': catFilter === '' ? 'true' : undefined, 'aria-pressed': catFilter === '',
-              onClick: () => { setCatFilter(''); setCheckedPaths([]) },
-            }, tr('cat.all')),
-            ...cats.map(([name, n]) => h('button', {
-              key: name, type: 'button', className: 'wt-cat-chip',
-              'data-active': catFilter === name ? 'true' : undefined, 'aria-pressed': catFilter === name,
-              onClick: () => { setCatFilter(catFilter === name ? '' : name); setCheckedPaths([]) },
-            }, [name, h('span', { key: 'n', className: 'wt-cat-n' }, String(n))])),
-          ]),
           h('label', { key: 'b', className: 'wt-onlyblocked' }, [
             h('input', {
               key: 'c', type: 'checkbox', checked: onlyBlocked,
@@ -1030,30 +1084,20 @@ function fmtTime(ms) {
           ]),
         ]),
 
-        h('div', { key: 'actionsbar', className: 'wt-toolbar wt-toolbar-actions' }, [
+        (kindFilter === 'source' || cats.length === 0) ? null : h('div', { key: 'catrow', className: 'wt-catrow' }, [
+          h('span', { key: 'cl', className: 'wt-cat-label' }, tr('cat.label')),
           h('button', {
-            key: 'nd', className: 'wt-btn', 'data-primary': 'true',
-            onClick: () => { setFailed(null); setDialog({ kind: 'newdoc', docKind: 'entry', path: '', title: '' }) },
-          }, tr('newDoc')),
-          h('button', {
-            key: 'ns', className: 'wt-btn',
-            onClick: () => { setFailed(null); setDialog({ kind: 'newdoc', docKind: 'source', path: '', title: '' }) },
-          }, tr('newSource')),
-          h('button', {
-            key: 'nb', className: 'wt-btn',
-            onClick: () => { setFailed(null); setDialog({ kind: 'newkb', name: '', description: '' }) },
-          }, tr('newKb')),
-          h('button', { key: 'ri', className: 'wt-btn', onClick: () => void reindex(), disabled: busy }, tr('reindex')),
-          h('button', {
-            key: 'rn', className: 'wt-btn wt-btn-sm',
-            onClick: () => { setFailed(null); setDialog({ kind: 'renamekb', name: currentKb === undefined ? '' : (currentKb.name ?? ''), description: currentKb === undefined ? '' : (currentKb.description ?? '') }) },
-          }, tr('renameKb')),
-          h('button', {
-            key: 'dk', className: 'wt-btn wt-btn-sm', 'data-danger': 'true',
-            onClick: () => { setFailed(null); setDialog({ kind: 'deletekb' }) },
-          }, tr('deleteKb')),
-          stateText === '' ? null : h('span', { key: 'count', className: 'wt-count wt-count-inline' }, stateText),
+            key: 'call', type: 'button', className: 'wt-cat-chip',
+            'data-active': catFilter === '' ? 'true' : undefined, 'aria-pressed': catFilter === '',
+            onClick: () => { setCatFilter(''); setCheckedPaths([]) },
+          }, tr('cat.all')),
+          ...cats.map(([name, n]) => h('button', {
+            key: name, type: 'button', className: 'wt-cat-chip',
+            'data-active': catFilter === name ? 'true' : undefined, 'aria-pressed': catFilter === name,
+            onClick: () => { setCatFilter(catFilter === name ? '' : name); setCheckedPaths([]) },
+          }, [name, h('span', { key: 'n', className: 'wt-cat-n' }, String(n))])),
         ]),
+
         loading ? h('p', { key: 'loading', className: 'wt-empty' }, tr('loading')) : null,
         failed === null ? null : h('p', { key: 'err', className: 'wt-note wt-err' }, failed),
 

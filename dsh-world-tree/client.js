@@ -1021,12 +1021,9 @@ function fmtTime(ms) {
       }, [
         h('div', { key: 'head', className: 'wt-head' }, [
           h('div', { key: 'hrow', className: 'wt-headrow' }, [
-            h('div', { key: 'hl', className: 'wt-headline' }, [
-              h('div', { key: 'tr', className: 'wt-titlerow' }, [
-                h('h2', { key: 'h', className: 'wt-h2' }, [h(TreeMark, { key: 'i' }), tr('title')]),
-                stateText === '' ? null : h('span', { key: 'cnt', className: 'wt-count' }, stateText),
-              ]),
-              h('p', { key: 'lead', className: 'wt-lead' }, tr('lead')),
+            h('div', { key: 'tr', className: 'wt-titlerow' }, [
+              h('h2', { key: 'h', className: 'wt-h2' }, [h(TreeMark, { key: 'i' }), tr('title')]),
+              stateText === '' ? null : h('span', { key: 'cnt', className: 'wt-count' }, stateText),
             ]),
             h('div', { key: 'act', className: 'wt-headactions' }, [
               h('button', {
@@ -1065,6 +1062,7 @@ function fmtTime(ms) {
               ]),
             ]),
           ]),
+          h('p', { key: 'lead', className: 'wt-lead' }, tr('lead')),
         ]),
 
         ...(doc === null ? [

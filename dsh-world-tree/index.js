@@ -1,7 +1,7 @@
 /**
  * World Tree · 私有知识库 — 宿主半部。
  *
- *  - 三个工具：kb_search / kb_read / kb_write（Host 层注册，所有预设的 agent 都看得到）
+ *  - 四个工具：kb_search / kb_read / kb_outline / kb_write（Host 层注册，所有预设的 agent 都看得到）
  *  - 一行 systemPrompt：告诉模型「库在，先用 kb_search」
  *  - 设置页用的 HTTP 路由：/world-tree/*
  *

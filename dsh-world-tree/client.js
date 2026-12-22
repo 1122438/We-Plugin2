@@ -16,11 +16,12 @@ window.__ModuleLoader__.load({
     const DICTS = {
       zh: {
         'title': '私有知识库',
-        'lead': 'World Tree —— 给模型的私有搜索引擎。真值是 ~/.dsh/knowledge 下的 .md 文件。',
+        'lead': 'World Tree —— 给模型的私有搜索引擎。真值是 ~/.dsh/knowledge 下的 .md 文件；这里可以看、改、筛选、屏蔽。',
         'kb': '库',
-        'filter': '搜索标题、路径、标签…',
+        'filter': '筛选：标题 / 路径 / 标签',
         'onlyBlocked': '只看已屏蔽',
-        'more': '更多',
+        'cat.label': '类目',
+        'cat.all': '全部',
         'newKb': '新建库',
         'newDoc': '新建条目',
         'reindex': '重建索引',
@@ -46,7 +47,6 @@ window.__ModuleLoader__.load({
         'summaryShort': '摘要',
         'aliasesShort': '别名',
         'tagsShort': '标签',
-        'backToList': '返回列表',
         'tagsField': '标签（逗号分隔）',
         'bodyField': '介绍',
         'conflict': '文件在别处被改过了 —— 重新打开它再保存一次。',
@@ -84,9 +84,6 @@ window.__ModuleLoader__.load({
         'kind.entry': '条目',
         'kind.source': '原文',
         'kindLabel': '类型',
-        'cat.label': '类目',
-        'cat.all': '全部',
-        'chip.search': '点一下，按这个词筛选',
         'edit': '编辑',
         'readMode': '阅读',
         'sourceField': '出处',
@@ -110,9 +107,6 @@ window.__ModuleLoader__.load({
         'dock.title': '私有知识库 · 本对话',
         'dock.enable': '本对话引用知识库',
         'dock.enableHint': '开着：遇到设定、专有名词、私有资料，模型会先去查一查；关着：不主动查。',
-        'dock.scope': '搜索范围',
-        'dock.scopeHint': '只在这几个库里搜索；不选就是所有库。',
-        'dock.scopeAll': '所有库',
         'dock.pending': '下一次回答先搜一下知识库',
         'dock.pendingHint': '只对这一轮生效，发完这一条自动恢复。',
         'dock.pendingCancel': '撤回',
@@ -138,11 +132,12 @@ window.__ModuleLoader__.load({
       },
       en: {
         'title': 'Private Knowledge Base',
-        'lead': 'World Tree — a private search engine for the model. Truth is plain .md files under ~/.dsh/knowledge.',
+        'lead': 'World Tree — a private search engine for the model. Truth is plain .md files under ~/.dsh/knowledge; view, edit, filter and block here.',
         'kb': 'Library',
-        'filter': 'Search title, path, tags…',
+        'filter': 'Filter: title / path / tags',
         'onlyBlocked': 'Blocked only',
-        'more': 'More',
+        'cat.label': 'Category',
+        'cat.all': 'All',
         'newKb': 'New library',
         'newDoc': 'New entry',
         'reindex': 'Rebuild index',
@@ -168,7 +163,6 @@ window.__ModuleLoader__.load({
         'summaryShort': 'Summary',
         'aliasesShort': 'Aliases',
         'tagsShort': 'Tags',
-        'backToList': 'Back to list',
         'tagsField': 'Tags (comma separated)',
         'bodyField': 'Introduction',
         'conflict': 'The file changed elsewhere — reopen it and save again.',
@@ -206,9 +200,6 @@ window.__ModuleLoader__.load({
         'kind.entry': 'Entry',
         'kind.source': 'Source',
         'kindLabel': 'Kind',
-        'cat.label': 'Category',
-        'cat.all': 'All',
-        'chip.search': 'Click to filter by this word',
         'edit': 'Edit',
         'readMode': 'Read',
         'sourceField': 'Source',
@@ -232,9 +223,6 @@ window.__ModuleLoader__.load({
         'dock.title': 'Private Knowledge Base · this chat',
         'dock.enable': 'Use the knowledge base in this chat',
         'dock.enableHint': 'On: for settings, terms and private facts the model checks the knowledge base first. Off: it does not.',
-        'dock.scope': 'Search scope',
-        'dock.scopeHint': 'Only search these libraries; none selected means all.',
-        'dock.scopeAll': 'All libraries',
         'dock.pending': 'Search the knowledge base on the next answer',
         'dock.pendingHint': 'One-shot: applies to the next answer only.',
         'dock.pendingCancel': 'Undo',
@@ -281,27 +269,24 @@ window.__ModuleLoader__.load({
     }
 
     const CSS = `
-.wt-section { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 880px; padding-bottom: 48px; }
-.wt-head { display: flex; flex-direction: column; gap: 6px; }
-.wt-headrow { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.wt-headline { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1 1 300px; }
-.wt-titlerow { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.wt-h2 { font-size: 19px; font-weight: 600; margin: 0; line-height: 1.35; letter-spacing: .01em; }
-.wt-lead { font-size: 12.5px; line-height: 1.65; margin: 0; color: var(--dsw-alias-label-secondary); max-width: 640px; }
-.wt-count { font-size: 11.5px; margin: 0; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
-.wt-headactions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 0 0 auto; }
-.wt-more { position: relative; display: inline-flex; }
-.wt-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; min-width: 152px; padding: 5px;
-  display: flex; flex-direction: column; gap: 1px; border-radius: 10px;
-  border: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-overlay);
-  box-shadow: 0 14px 36px rgb(0 0 0 / .35); }
-.wt-menu-item { height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; text-align: left;
-  color: var(--dsw-alias-label-primary); font-size: 12px; font-family: inherit; cursor: pointer; white-space: nowrap; }
-.wt-menu-item:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent); }
-.wt-menu-item:disabled { opacity: .45; cursor: default; }
-.wt-menu-item[data-danger="true"] { color: var(--dsw-alias-state-error-primary); }
-.wt-menu-sep { height: 1px; margin: 4px 2px; background: var(--dsw-alias-border-l1); }
+.wt-section { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 860px; padding-bottom: 40px; }
+.wt-head { display: flex; flex-direction: column; gap: 7px; }
+.wt-h2 { font-size: 15px; font-weight: 600; margin: 0; line-height: 1.4; }
+.wt-lead { font-size: 12.5px; line-height: 1.7; margin: 0; color: var(--dsw-alias-label-secondary); max-width: 720px; }
 .wt-toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.wt-toolbar-actions { margin-top: -6px; }
+.wt-count { font-size: 11.5px; margin: 0; color: var(--dsw-alias-label-secondary); }
+.wt-count-inline { margin-left: auto; white-space: nowrap; }
+.wt-catrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: -2px; }
+.wt-cat-label { font-size: 11.5px; color: var(--dsw-alias-label-secondary); margin-right: 2px; }
+.wt-cat-chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 999px;
+  background: transparent; color: var(--dsw-alias-label-secondary); font-size: 11.5px; padding: 2px 9px;
+  cursor: pointer; font-family: inherit; }
+.wt-cat-chip:hover { color: var(--dsw-alias-label-primary); }
+.wt-cat-chip[data-active="true"] { border-color: var(--dsw-specific-accent, #4d6bfe); color: var(--dsw-specific-accent, #4d6bfe);
+  background: color-mix(in srgb, var(--dsw-specific-accent, #4d6bfe) 10%, transparent); }
+.wt-cat-n { font-size: 10px; opacity: .6; }
+.wt-cite-row > .wt-btn:last-child { margin-left: auto; }
 .wt-input, .wt-textarea {
   border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px;
   background: var(--dsw-alias-bg-layer-3, rgba(128,128,128,.08)); color: var(--dsw-alias-label-primary);
@@ -316,10 +301,10 @@ window.__ModuleLoader__.load({
 /* 库选择：自绘下拉，文字居中（原生 select 的选项在 Windows 上没法居中） */
 .wt-picker { position: relative; display: inline-block; flex: 0 0 auto; }
 .wt-picker-btn {
-  position: relative; height: 30px; min-width: 0; padding: 0 26px 0 12px;
+  position: relative; height: 30px; min-width: 132px; padding: 0 26px 0 12px;
   border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px;
   background: var(--dsw-alias-bg-layer-3, rgba(128,128,128,.08)); color: var(--dsw-alias-label-primary);
-  font-size: 12.5px; cursor: pointer; text-align: left; white-space: nowrap;
+  font-size: 12.5px; cursor: pointer; text-align: center; white-space: nowrap;
 }
 .wt-picker-btn:hover { border-color: var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-overlay); }
 .wt-picker-caret { position: absolute; right: 9px; top: 50%; transform: translateY(-50%);
@@ -333,7 +318,7 @@ window.__ModuleLoader__.load({
 .wt-picker-option {
   height: 28px; padding: 0 12px; border: 0; border-radius: 6px; cursor: pointer;
   background: transparent; color: var(--dsw-alias-label-primary);
-  font-size: 12.5px; text-align: left; white-space: nowrap;
+  font-size: 12.5px; text-align: center; white-space: nowrap;
 }
 .wt-picker-option:hover { background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent); }
 .wt-picker-option[data-active="true"] { background: color-mix(in srgb, var(--dsw-specific-accent, #4d6bfe) 22%, transparent); }
@@ -341,10 +326,10 @@ window.__ModuleLoader__.load({
 .wt-btn {
   height: 30px; padding: 0 12px; border-radius: 8px; cursor: pointer;
   border: 1px solid var(--dsw-alias-border-l2);
-  background: transparent; color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary);
   font-size: 12.5px; white-space: nowrap;
 }
-.wt-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent); }
+.wt-btn:hover:not(:disabled) { background: var(--dsw-alias-bg-overlay); }
 .wt-btn[data-primary="true"] {
   border-color: transparent;
   background: var(--dsw-specific-accent, #4d6bfe);
@@ -355,15 +340,14 @@ window.__ModuleLoader__.load({
 .wt-btn[data-danger="true"] { color: var(--dsw-alias-state-error-primary); }
 .wt-btn:disabled { opacity: .45; cursor: default; }
 .wt-btn-sm { height: 24px; padding: 0 9px; font-size: 11.5px; }
-.wt-main { display: flex; flex-direction: column; gap: 0; }
+.wt-main { display: flex; gap: 16px; align-items: flex-start; }
 /* ── 条目列（左栏）：可读性优先 ── */
-.wt-list { width: 100%; max-height: 680px; overflow-y: auto;
-  border: 1px solid var(--dsw-alias-border-l1); border-radius: 14px;
-  background: var(--dsw-alias-bg-layer-2); padding: 8px; display: flex; flex-direction: column; gap: 4px;
+.wt-list { flex: 0 0 236px; max-height: 640px; overflow-y: auto; border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px;
+  background: var(--dsw-alias-bg-layer-2); padding: 6px; display: flex; flex-direction: column; gap: 1px;
   box-sizing: border-box; scrollbar-width: thin;
   scrollbar-color: var(--dsw-alias-border-l2) transparent; }
-.wt-item { display: flex; flex-direction: column; gap: 5px; align-items: stretch; text-align: left;
-  padding: 13px 14px; padding-right: 33%; border-radius: 10px; border: 0; background: transparent; cursor: pointer;
+.wt-item { display: flex; flex-direction: column; gap: 3px; align-items: stretch; text-align: left;
+  padding: 9px 12px; border-radius: 8px; border: 0; background: transparent; cursor: pointer;
   color: var(--dsw-alias-label-primary); width: 100%; box-sizing: border-box;
   transition: background .12s ease, box-shadow .12s ease; }
 .wt-item:hover { background: color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent); }
@@ -374,24 +358,19 @@ window.__ModuleLoader__.load({
 .wt-item:focus-visible { outline: 1px solid var(--dsw-specific-accent, #4d6bfe); outline-offset: -1px; }
 .wt-item[data-blocked="true"] .wt-item-title { opacity: .5; text-decoration: line-through; }
 .wt-item-head { display: flex; align-items: center; gap: 6px; min-width: 0; width: 100%; }
-.wt-item-title { flex: 1 1 auto; min-width: 0; font-size: 14.5px; font-weight: 500; line-height: 1.45;
+.wt-item-title { flex: 1 1 auto; min-width: 0; font-size: 13.5px; font-weight: 500; line-height: 1.45;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wt-item[data-active="true"] .wt-item-title { font-weight: 600; }
-.wt-item-cat { flex: 0 0 auto; margin-left: auto; font-size: 11px; line-height: 1.5; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
-.wt-item-summary { font-size: 11.5px; line-height: 1.55; color: var(--dsw-alias-label-secondary); opacity: .68;
+.wt-item-path { font-size: 11px; line-height: 1.45; color: var(--dsw-alias-label-secondary); opacity: .85;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wt-kind { flex: 0 0 auto; font-size: 10px; line-height: 16px; padding: 0 5px; border-radius: 4px;
   border: 1px solid var(--dsw-alias-border-l2); color: var(--dsw-alias-label-secondary); white-space: nowrap; }
 .wt-kind-blocked { color: var(--dsw-alias-state-error-primary);
   border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 45%, transparent); }
-.wt-editor { min-width: 0; display: flex; flex-direction: column; gap: 16px;
-  border: 1px solid var(--dsw-alias-border-l1); border-radius: 14px;
-  background: var(--dsw-alias-bg-layer-2); padding: 22px 26px; }
+.wt-editor { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 12px;
+  border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px;
+  background: var(--dsw-alias-bg-layer-2); padding: 16px 18px; }
 .wt-doc-head { display: flex; flex-direction: column; gap: 3px; padding-bottom: 10px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
-.wt-back { align-self: flex-start; margin: 0 0 2px; padding: 0; border: 0; background: transparent;
-  color: var(--dsw-alias-label-secondary); font-size: 12px; font-family: inherit; cursor: pointer; }
-.wt-back:hover { color: var(--dsw-alias-label-primary); }
-.wt-doc-title { margin: 0; font-size: 22px; line-height: 1.35; font-weight: 600; letter-spacing: .01em; }
 .wt-doc-path { font-size: 11.5px; color: var(--dsw-alias-label-secondary); word-break: break-all; }
 .wt-doc-meta { font-size: 11px; color: var(--dsw-alias-label-secondary); }
 .wt-field { display: flex; flex-direction: column; gap: 4px; flex: 0 0 auto; min-width: 0; }
@@ -461,7 +440,7 @@ window.__ModuleLoader__.load({
 
 /* v5：选择模式 + 对话级弹层（与设置页同一套 surface） */
 .wt-listbar, .wt-listhead { display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-  padding: 6px 10px 10px; margin-bottom: 2px;
+  padding: 2px 6px 8px; margin-bottom: 2px;
   border-bottom: 1px solid var(--dsw-alias-border-l1);
   position: sticky; top: -6px; background: var(--dsw-alias-bg-layer-2); z-index: 1; }
 .wt-listbar-count { font-size: 11px; color: var(--dsw-alias-label-secondary); }
@@ -487,20 +466,20 @@ window.__ModuleLoader__.load({
 
 .wt-modal-scrim { position: fixed; inset: 0; z-index: 2000; background: rgb(0 0 0 / .55);
   display: grid; place-items: center; padding: 24px; }
-.wt-modal { width: 560px; max-width: min(560px, 100%); max-height: min(84vh, 780px); overflow-y: auto; box-sizing: border-box;
-  display: flex; flex-direction: column; gap: 16px; padding: 20px 22px 22px; border-radius: 18px;
+.wt-modal { width: 580px; max-width: min(580px, 100%); max-height: min(84vh, 780px); overflow-y: auto; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 14px; padding: 18px 20px 20px; border-radius: 16px;
   border: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary);
   box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
 .wt-modal-head { display: flex; align-items: center; gap: 8px; }
-.wt-modal-title { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.4;
+.wt-modal-title { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.4;
   display: inline-flex; align-items: center; gap: 6px; }
 .wt-modal-close { margin-left: auto; }
 .wt-modal-section { display: flex; flex-direction: column; gap: 8px;
   border-top: 1px solid var(--dsw-alias-border-l1); padding-top: 12px; }
 .wt-modal-section > h4 { margin: 0; font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
 .wt-switchrow { display: flex; align-items: center; justify-content: space-between; gap: 14px;
-  padding: 13px 15px; border-radius: 12px; border: 1px solid var(--dsw-alias-border-l1);
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent); }
+  padding: 12px 14px; border-radius: 12px; border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-2); }
 .wt-switchrow-title { font-size: 13px; font-weight: 500; }
 .wt-switchrow-hint { margin: 2px 0 0; font-size: 11.5px; line-height: 1.55; color: var(--dsw-alias-label-secondary); }
 .wt-switch { position: relative; flex: 0 0 auto; width: 38px; height: 22px; padding: 0; border-radius: 999px;
@@ -511,30 +490,6 @@ window.__ModuleLoader__.load({
 .wt-switch[data-on="true"]::after { transform: translateX(16px); background: #fff; }
 .wt-switch:disabled { opacity: .5; cursor: default; }
 .wt-pending-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.wt-scope { display: flex; flex-wrap: wrap; gap: 6px; }
-.wt-scope-chip { border: 1px solid var(--dsw-alias-border-l2); border-radius: 999px; background: transparent;
-  color: var(--dsw-alias-label-secondary); font-size: 11.5px; padding: 3px 10px; cursor: pointer; font-family: inherit; }
-.wt-scope-chip:hover:not(:disabled) { color: var(--dsw-alias-label-primary); }
-.wt-scope-chip[data-on="true"] { border-color: var(--dsw-specific-accent, #4d6bfe);
-  color: var(--dsw-specific-accent, #4d6bfe); background: color-mix(in srgb, var(--dsw-specific-accent, #4d6bfe) 10%, transparent); }
-.wt-scope-chip:disabled { opacity: .5; cursor: default; }
-.wt-catrow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: -4px; }
-.wt-cat-label { font-size: 11.5px; color: var(--dsw-alias-label-secondary); margin-right: 2px; }
-.wt-cat-chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 999px;
-  background: transparent; color: var(--dsw-alias-label-secondary); font-size: 11.5px; padding: 2px 9px;
-  cursor: pointer; font-family: inherit; }
-.wt-cat-chip:hover { color: var(--dsw-alias-label-primary); }
-.wt-cat-chip[data-active="true"] { border-color: var(--dsw-specific-accent, #4d6bfe); color: var(--dsw-specific-accent, #4d6bfe);
-  background: color-mix(in srgb, var(--dsw-specific-accent, #4d6bfe) 10%, transparent); }
-.wt-cat-n { font-size: 10px; opacity: .6; }
-.wt-onlyblocked { display: inline-flex; align-items: center; gap: 5px; margin-left: auto;
-  font-size: 12px; color: var(--dsw-alias-label-secondary); cursor: pointer; }
-.wt-chip-btn { cursor: pointer; font-family: inherit; background: transparent; line-height: 1.6; }
-.wt-chip-btn:hover { border-color: var(--dsw-specific-accent, #4d6bfe); color: var(--dsw-alias-label-primary); }
-.wt-chip-cat { border-color: color-mix(in srgb, var(--dsw-specific-accent, #4d6bfe) 45%, transparent);
-  color: var(--dsw-specific-accent, #4d6bfe); }
-.wt-kbcite { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.wt-kbcite-label { font-size: 11.5px; color: var(--dsw-alias-label-secondary); margin-right: 2px; }
 .wt-cite-list { display: flex; flex-direction: column; gap: 1px; max-height: 220px; overflow-y: auto;
   border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; padding: 4px; }
 .wt-cite-row { display: flex; align-items: center; gap: 7px; padding: 5px 6px; border-radius: 6px; }
@@ -621,7 +576,7 @@ function fmtTime(ms) {
           title: current === undefined ? '' : tr('kb') + '：' + current.name,
           onClick: () => setOpen(!open),
         }, [
-          h('span', { key: 'l' }, current === undefined ? '—' : current.name),
+          h('span', { key: 'l' }, current === undefined ? '—' : current.name + ' · ' + current.id),
           h('span', { key: 'c', className: 'wt-picker-caret', 'aria-hidden': true }, '▾'),
         ]),
         open ? h('div', { key: 'menu', className: 'wt-picker-menu', role: 'listbox' },
@@ -634,7 +589,7 @@ function fmtTime(ms) {
               setOpen(false)
               if (entry.id !== value) onChange(entry.id)
             },
-          }, entry.name))) : null,
+          }, entry.name + ' · ' + entry.id))) : null,
       ])
     }
 
@@ -739,7 +694,6 @@ function fmtTime(ms) {
       const [failed, setFailed] = React.useState(null)
       const [dialog, setDialog] = React.useState(null)
       const [kindFilter, setKindFilter] = React.useState('entry')
-      const [catFilter, setCatFilter] = React.useState('')
       const [docKind, setDocKind] = React.useState('entry')
       const [userNote, setUserNote] = React.useState('')
       const [aiNote, setAiNote] = React.useState('')
@@ -747,8 +701,7 @@ function fmtTime(ms) {
       const [viewMode, setViewMode] = React.useState('read')
       const [checkedPaths, setCheckedPaths] = React.useState([])
       const [selectMode, setSelectMode] = React.useState(false)
-      const [moreOpen, setMoreOpen] = React.useState(false)
-      const moreRef = React.useRef(null)
+      const [catFilter, setCatFilter] = React.useState('')
 
       const applyDoc = React.useCallback((fresh) => {
         setDoc(fresh)
@@ -804,15 +757,6 @@ function fmtTime(ms) {
       }, [loadList])
 
       React.useEffect(() => { void boot() }, [boot])
-
-      React.useEffect(() => {
-        if (!moreOpen) return undefined
-        const onDown = (event) => { if (moreRef.current !== null && !moreRef.current.contains(event.target)) setMoreOpen(false) }
-        const onKey = (event) => { if (event.key === 'Escape') setMoreOpen(false) }
-        document.addEventListener('mousedown', onDown)
-        document.addEventListener('keydown', onKey)
-        return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
-      }, [moreOpen])
 
       const switchKb = async (kbId) => {
         setKb(kbId)
@@ -948,7 +892,7 @@ function fmtTime(ms) {
       }
 
       const q = query.trim().toLowerCase()
-      /** 条目的类目 = 路径第一段（人物 / 地点 / 物件 / 概念 / 事件）。 */
+      /** 类目 = 条目路径第一段（人物 / 地点 / 物件 / 概念 / 事件）。 */
       const catOf = (entry) => {
         const cut = String(entry.path ?? '').indexOf('/')
         return cut > 0 ? entry.path.slice(0, cut) : ''
@@ -970,7 +914,6 @@ function fmtTime(ms) {
         }
         return a[0].localeCompare(b[0], 'zh-CN')
       })
-      const pickChip = (text) => { setQuery(text); setCatFilter(''); setCheckedPaths([]) }
       const visible = docs.filter((entry) => {
         if (kindFilter !== 'all' && (entry.kind === 'source' ? 'source' : 'entry') !== kindFilter) return false
         if (catFilter !== '' && catOf(entry) !== catFilter) return false
@@ -1020,80 +963,63 @@ function fmtTime(ms) {
         onKeyDown: onSectionKeyDown,
       }, [
         h('div', { key: 'head', className: 'wt-head' }, [
-          h('div', { key: 'hrow', className: 'wt-headrow' }, [
-            h('div', { key: 'tr', className: 'wt-titlerow' }, [
-              h('h2', { key: 'h', className: 'wt-h2' }, [h(TreeMark, { key: 'i' }), tr('title')]),
-              stateText === '' ? null : h('span', { key: 'cnt', className: 'wt-count' }, stateText),
-            ]),
-            h('div', { key: 'act', className: 'wt-headactions' }, [
-              h('button', {
-                key: 'nd', className: 'wt-btn', 'data-primary': 'true',
-                onClick: () => { setFailed(null); setDialog({ kind: 'newdoc', docKind: 'entry', path: '', title: '' }) },
-              }, tr('newDoc')),
-              h('button', {
-                key: 'ns', className: 'wt-btn',
-                onClick: () => { setFailed(null); setDialog({ kind: 'newdoc', docKind: 'source', path: '', title: '' }) },
-              }, tr('newSource')),
-              h('div', { key: 'more', className: 'wt-more', ref: moreRef }, [
-                h('button', {
-                  key: 'b', type: 'button', className: 'wt-btn',
-                  'aria-haspopup': 'menu', 'aria-expanded': moreOpen,
-                  onClick: () => setMoreOpen(!moreOpen),
-                }, tr('more') + ' ▾'),
-                moreOpen ? h('div', { key: 'm', className: 'wt-menu', role: 'menu' }, [
-                  h('button', {
-                    key: 'nb', type: 'button', role: 'menuitem', className: 'wt-menu-item',
-                    onClick: () => { setMoreOpen(false); setFailed(null); setDialog({ kind: 'newkb', name: '', description: '' }) },
-                  }, tr('newKb')),
-                  h('button', {
-                    key: 'ri', type: 'button', role: 'menuitem', className: 'wt-menu-item', disabled: busy,
-                    onClick: () => { setMoreOpen(false); void reindex() },
-                  }, tr('reindex')),
-                  h('div', { key: 'sep', className: 'wt-menu-sep', role: 'separator' }),
-                  h('button', {
-                    key: 'rn', type: 'button', role: 'menuitem', className: 'wt-menu-item',
-                    onClick: () => { setMoreOpen(false); setFailed(null); setDialog({ kind: 'renamekb', name: currentKb === undefined ? '' : (currentKb.name ?? ''), description: currentKb === undefined ? '' : (currentKb.description ?? '') }) },
-                  }, tr('renameKb')),
-                  h('button', {
-                    key: 'dk', type: 'button', role: 'menuitem', className: 'wt-menu-item', 'data-danger': 'true',
-                    onClick: () => { setMoreOpen(false); setFailed(null); setDialog({ kind: 'deletekb' }) },
-                  }, tr('deleteKb')),
-                ]) : null,
-              ]),
-            ]),
-          ]),
+          h('h2', { key: 'h', className: 'wt-h2' }, [h(TreeMark, { key: 'i' }), tr('title')]),
           h('p', { key: 'lead', className: 'wt-lead' }, tr('lead')),
         ]),
 
-        ...(doc === null ? [
-          h('div', { key: 'toolbar', className: 'wt-toolbar' }, [
-            h(KbPicker, {
-              key: 'kb', kbs, value: kb,
-              onChange: (id) => void switchKb(id),
-            }),
-            h('div', { key: 'tabs', className: 'wt-tabs', role: 'tablist' }, ['all', 'entry', 'source'].map((value) => h('button', {
-              key: value, type: 'button', role: 'tab', 'aria-selected': kindFilter === value,
-              className: 'wt-tab', 'data-active': kindFilter === value ? 'true' : undefined,
-              onClick: () => { setKindFilter(value); setCatFilter(''); setCheckedPaths([]) },
-            }, tr('kind.' + value)))),
+        h('div', { key: 'toolbar', className: 'wt-toolbar' }, [
+          h(KbPicker, {
+            key: 'kb', kbs, value: kb,
+            onChange: (id) => void switchKb(id),
+          }),
+          h('div', { key: 'tabs', className: 'wt-tabs', role: 'tablist' }, ['all', 'entry', 'source'].map((value) => h('button', {
+            key: value, type: 'button', role: 'tab', 'aria-selected': kindFilter === value,
+            className: 'wt-tab', 'data-active': kindFilter === value ? 'true' : undefined,
+            onClick: () => { setKindFilter(value); setCatFilter(''); setCheckedPaths([]) },
+          }, tr('kind.' + value)))),
+          h('input', {
+            key: 'q', className: 'wt-input wt-grow', value: query, placeholder: tr('filter'),
+            style: { flex: '1 1 200px' },
+            onChange: (event) => { setQuery(event.target.value); setCheckedPaths([]) },
+          }),
+          h('label', { key: 'b', style: { fontSize: '12px', display: 'inline-flex', gap: '5px', alignItems: 'center', color: 'var(--dsw-alias-label-secondary)' } }, [
             h('input', {
-              key: 'q', className: 'wt-input wt-grow', value: query, placeholder: tr('filter'),
-              style: { flex: '1 1 180px' },
-              onChange: (event) => { setQuery(event.target.value); setCheckedPaths([]) },
+              key: 'c', type: 'checkbox', checked: onlyBlocked,
+              onChange: (event) => { setOnlyBlocked(event.target.checked); setCheckedPaths([]) },
             }),
-            h('label', { key: 'b', className: 'wt-onlyblocked' }, [
-              h('input', {
-                key: 'c', type: 'checkbox', checked: onlyBlocked,
-                onChange: (event) => { setOnlyBlocked(event.target.checked); setCheckedPaths([]) },
-              }),
-              h('span', { key: 't' }, tr('onlyBlocked')),
-            ]),
+            h('span', { key: 't' }, tr('onlyBlocked')),
           ]),
+        ]),
 
-          (kindFilter === 'source' || cats.length === 0) ? null : h('div', { key: 'catrow', className: 'wt-catrow' }, [
-            h('span', { key: 'cl', className: 'wt-cat-label' }, tr('cat.label')),
+        h('div', { key: 'actionsbar', className: 'wt-toolbar wt-toolbar-actions' }, [
+          h('button', {
+            key: 'nd', className: 'wt-btn', 'data-primary': 'true',
+            onClick: () => { setFailed(null); setDialog({ kind: 'newdoc', docKind: 'entry', path: '', title: '' }) },
+          }, tr('newDoc')),
+          h('button', {
+            key: 'ns', className: 'wt-btn',
+            onClick: () => { setFailed(null); setDialog({ kind: 'newdoc', docKind: 'source', path: '', title: '' }) },
+          }, tr('newSource')),
+          h('button', {
+            key: 'nb', className: 'wt-btn',
+            onClick: () => { setFailed(null); setDialog({ kind: 'newkb', name: '', description: '' }) },
+          }, tr('newKb')),
+          h('button', { key: 'ri', className: 'wt-btn', onClick: () => void reindex(), disabled: busy }, tr('reindex')),
+          h('button', {
+            key: 'rn', className: 'wt-btn wt-btn-sm',
+            onClick: () => { setFailed(null); setDialog({ kind: 'renamekb', name: currentKb === undefined ? '' : (currentKb.name ?? ''), description: currentKb === undefined ? '' : (currentKb.description ?? '') }) },
+          }, tr('renameKb')),
+          h('button', {
+            key: 'dk', className: 'wt-btn wt-btn-sm', 'data-danger': 'true',
+            onClick: () => { setFailed(null); setDialog({ kind: 'deletekb' }) },
+          }, tr('deleteKb')),
+        ]),
+
+        h('div', { key: 'catrow', className: 'wt-catrow' }, [
+          ...(kindFilter === 'source' ? [] : [
+            h('span', { key: 'l', className: 'wt-cat-label' }, tr('cat.label')),
             h('button', {
-              key: 'call', type: 'button', className: 'wt-cat-chip',
+              key: 'all', type: 'button', className: 'wt-cat-chip',
               'data-active': catFilter === '' ? 'true' : undefined, 'aria-pressed': catFilter === '',
               onClick: () => { setCatFilter(''); setCheckedPaths([]) },
             }, tr('cat.all')),
@@ -1103,7 +1029,9 @@ function fmtTime(ms) {
               onClick: () => { setCatFilter(catFilter === name ? '' : name); setCheckedPaths([]) },
             }, [name, h('span', { key: 'n', className: 'wt-cat-n' }, String(n))])),
           ]),
-        ] : []),
+          stateText === '' ? null : h('span', { key: 'count', className: 'wt-count wt-count-inline' }, stateText),
+        ]),
+
 
         loading ? h('p', { key: 'loading', className: 'wt-empty' }, tr('loading')) : null,
         failed === null ? null : h('p', { key: 'err', className: 'wt-note wt-err' }, failed),
@@ -1199,8 +1127,8 @@ function fmtTime(ms) {
           ]),
         ]),
 
-        h('div', { key: 'main', className: 'wt-main' + (doc === null ? ' wt-listpane' : ' wt-detail') }, [
-          doc === null ? h('div', { key: 'list', className: 'wt-list' }, [
+        h('div', { key: 'main', className: 'wt-main' }, [
+          h('div', { key: 'list', className: 'wt-list' }, [
             selectMode
               ? h('div', { key: 'listhead', className: 'wt-listhead' }, [
                 h('label', { key: 'all', className: 'wt-checkall' }, [
@@ -1252,18 +1180,20 @@ function fmtTime(ms) {
                   h('span', { key: 'h', className: 'wt-item-head' }, [
                     h('span', { key: 't', className: 'wt-item-title' }, entry.title === '' ? entry.path : entry.title),
                     entry.blocked === true ? h('span', { key: 'b', className: 'wt-kind wt-kind-blocked' }, tr('blockedBadge')) : null,
-                    listPathHint(entry) === '' ? null : h('span', { key: 'c', className: 'wt-item-cat' }, listPathHint(entry)),
                   ]),
-                  entry.summary === '' || entry.summary === undefined ? null : h('span', { key: 's', className: 'wt-item-summary' }, entry.summary),
+                  listPathHint(entry) === '' ? null : h('span', { key: 'p', className: 'wt-item-path' }, listPathHint(entry)),
                 ]),
               ])),
-          ]) : null,
+          ]),
 
-          doc === null ? null : h('div', { key: 'editor', className: 'wt-editor' }, [
+          h('div', { key: 'editor', className: 'wt-editor' }, doc === null
+            ? h('div', { className: 'wt-empty-editor' }, [
+              h('p', { key: 'a', className: 'wt-empty-big' }, tr('pick')),
+              h('p', { key: 'b', className: 'wt-note' }, tr('pickHint')),
+            ])
+            : [
               h('div', { key: 'head', className: 'wt-doc-head' }, [
                 h('div', { key: 'info', className: 'wt-doc-info' }, [
-                  h('button', { key: 'back', type: 'button', className: 'wt-back', onClick: closeDoc }, '← ' + tr('backToList')),
-                  h('h3', { key: 't', className: 'wt-doc-title' }, title === '' ? doc.path : title),
                   h('div', { key: 'p', className: 'wt-doc-path' }, doc.path),
                   h('div', { key: 'm', className: 'wt-doc-meta' },
                     (doc.front.kind === 'source' ? tr('sourceBadge') + ' · ' : '') + tr('updated') + ' ' + fmtTime(doc.mtimeMs)),
@@ -1273,6 +1203,10 @@ function fmtTime(ms) {
                     key: 'mode', type: 'button', className: 'wt-btn wt-btn-sm',
                     onClick: () => setViewMode(viewMode === 'read' ? 'edit' : 'read'),
                   }, viewMode === 'read' ? tr('edit') : tr('readMode')),
+                  h('button', {
+                    key: 'close', type: 'button', className: 'wt-btn wt-btn-sm',
+                    onClick: closeDoc, title: tr('closeHint'), 'aria-label': tr('closeHint'),
+                  }, tr('close') + ' ✕'),
                 ]),
               ]),
               viewMode === 'read'
@@ -1297,18 +1231,11 @@ function fmtTime(ms) {
                     ]),
                     textToList(aliases).length === 0 ? null : h('div', { key: 'ar', className: 'wt-read-metarow' }, [
                       h('span', { key: 'l', className: 'wt-read-metalabel' }, tr('aliasesShort')),
-                      h('div', { key: 'c', className: 'wt-chips' }, textToList(aliases).map((alias, index) => h('button', {
-                        key: 'a' + index, type: 'button', className: 'wt-chip wt-chip-btn', title: tr('chip.search'),
-                        onClick: () => pickChip(alias),
-                      }, alias))),
+                      h('div', { key: 'c', className: 'wt-chips' }, textToList(aliases).map((alias, index) => h('span', { key: 'a' + index, className: 'wt-chip' }, alias))),
                     ]),
                     textToList(tags).length === 0 ? null : h('div', { key: 'tr', className: 'wt-read-metarow' }, [
                       h('span', { key: 'l', className: 'wt-read-metalabel' }, tr('tagsShort')),
-                      h('div', { key: 'c', className: 'wt-chips' }, textToList(tags).map((tag, index) => h('button', {
-                        key: 't' + index, type: 'button', title: tr('chip.search'),
-                        className: 'wt-chip wt-chip-tag wt-chip-btn' + (doc !== null && tag === catOf(doc) ? ' wt-chip-cat' : ''),
-                        onClick: () => pickChip(tag),
-                      }, tag))),
+                      h('div', { key: 'c', className: 'wt-chips' }, textToList(tags).map((tag, index) => h('span', { key: 't' + index, className: 'wt-chip wt-chip-tag' }, tag))),
                     ]),
                   ]),
                   h('div', { key: 'sec', className: 'wt-read-sec' }, [
@@ -1491,11 +1418,6 @@ function fmtTime(ms) {
         applyState(await post('sessset', { sessionId, pending: false }))
         setBusy(false)
       }
-      const setScope = async (kbScope) => {
-        setBusy(true)
-        applyState(await post('sessset', { sessionId, kbScope }))
-        setBusy(false)
-      }
       const cite = async (body) => {
         setBusy(true)
         applyState(await post('citeadd', { sessionId, ...body }))
@@ -1531,7 +1453,6 @@ function fmtTime(ms) {
       const citations = state !== null && Array.isArray(state.citations) ? state.citations : []
       const allDocs = pick !== null && Array.isArray(pick.docs) ? pick.docs : []
       const kbs = pick !== null && Array.isArray(pick.kbs) ? pick.kbs : []
-      const scopeIds = state !== null && Array.isArray(state.kbScope) ? state.kbScope : []
       const needle = q.trim().toLowerCase()
       const visibleDocs = needle === ''
         ? allDocs
@@ -1567,26 +1488,6 @@ function fmtTime(ms) {
             onClick: () => void setEnabled(!enabled),
           }),
         ]),
-        kbs.length <= 1 ? null : h('div', { key: 'scope', className: 'wt-modal-section' }, [
-          h('h4', { key: 't' }, tr('dock.scope')),
-          h('p', { key: 'h', className: 'wt-note' }, tr('dock.scopeHint')),
-          h('div', { key: 'c', className: 'wt-scope' }, [
-            h('button', {
-              key: '__all', type: 'button', className: 'wt-scope-chip',
-              'data-on': scopeIds.length === 0 ? 'true' : undefined,
-              'aria-pressed': scopeIds.length === 0, disabled: busy,
-              onClick: () => void setScope([]),
-            }, tr('dock.scopeAll')),
-            ...kbs.map((kb) => h('button', {
-              key: kb.id, type: 'button', className: 'wt-scope-chip',
-              'data-on': scopeIds.includes(kb.id) ? 'true' : undefined,
-              'aria-pressed': scopeIds.includes(kb.id), disabled: busy,
-              onClick: () => void setScope(scopeIds.includes(kb.id)
-                ? scopeIds.filter((item) => item !== kb.id)
-                : [...scopeIds, kb.id]),
-            }, kb.name)),
-          ]),
-        ]),
         h('div', { key: 'pending', className: 'wt-pending-row' }, [
           h('button', {
             key: 'b', type: 'button', className: 'wt-btn', disabled: busy,
@@ -1617,16 +1518,10 @@ function fmtTime(ms) {
             key: 'search', className: 'wt-input', value: q, placeholder: tr('dock.search'),
             onChange: (event) => setQ(event.target.value),
           }),
-          kbs.length === 0 ? null : h('div', { key: 'kbs', className: 'wt-kbcite' }, [
-            h('span', { key: 'l', className: 'wt-kbcite-label' }, tr('dock.citeKb')),
-            ...kbs.map((kb) => h('button', {
-              key: kb.id, type: 'button', className: 'wt-scope-chip',
-              'data-on': isCitedKb(kb) ? 'true' : undefined,
-              title: tr('dock.citeKb') + ' · ' + kb.name,
-              disabled: busy || isCitedKb(kb),
-              onClick: () => void cite({ kind: 'kb', kb: kb.id }),
-            }, kb.name + (isCitedKb(kb) ? ' ✓' : ''))),
-          ]),
+          kbs.length === 0 ? null : h('div', { key: 'kbs', className: 'wt-row' }, kbs.map((kb) => h('button', {
+            key: kb.id, type: 'button', className: 'wt-btn wt-btn-sm', disabled: busy || isCitedKb(kb),
+            onClick: () => void cite({ kind: 'kb', kb: kb.id }),
+          }, tr('dock.citeKb') + ' · ' + kb.name + (isCitedKb(kb) ? ' ✓' : '')))),
           h('div', { key: 'docs', className: 'wt-cite-list' }, visibleDocs.length === 0
             ? h('p', { className: 'wt-note' }, tr('dock.empty'))
             : visibleDocs.map((doc) => h('div', { key: doc.kb + ':' + doc.path, className: 'wt-cite-row' }, [

@@ -1,6 +1,6 @@
 {
   "name": "we-plugin2",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "private": true,
   "description": "DeepSeek Harness 插件：World Tree 私有知识库。给模型的私人图书馆——可查、可写、有目录。",
   "repository": {

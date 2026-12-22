@@ -407,7 +407,7 @@ export function renameKb(root, kbId, patch = {}) {
 }
 
 /**
- * 删除一个库：从清单里去掉，数据挪到 history/deleted/<kb>-<时间>/ 里（不真删，可找回）。
+ * 删除一个库：从清单里去掉，并彻底删掉 store / history / index（不可恢复）。
  * 最后一个库不允许删。
  */
 export function deleteKb(root, kbId) {
@@ -477,10 +477,33 @@ function openDb(root, kbId) {
   return db
 }
 
+// 同一 db 连接内复用 prepared statement（reindex 时每个文档都要用这几条）。
+const statementCache = new WeakMap()
+function stmt(db, sql) {
+  let map = statementCache.get(db)
+  if (map === undefined) { map = new Map(); statementCache.set(db, map) }
+  let statement = map.get(sql)
+  if (statement === undefined) { statement = db.prepare(sql); map.set(sql, statement) }
+  return statement
+}
+
+/** 包一层 BEGIN/COMMIT；失败 ROLLBACK。之前 14k 条语句全是自动提交，逐条 fsync。 */
+function withTransaction(db, fn) {
+  db.exec('BEGIN')
+  try {
+    const value = fn()
+    db.exec('COMMIT')
+    return value
+  } catch (error) {
+    try { db.exec('ROLLBACK') } catch { /* ignore */ }
+    throw error
+  }
+}
+
 function deleteCardsFor(db, relPath) {
-  const rows = db.prepare('SELECT id FROM cards WHERE path = ?').all(relPath)
-  const delFts = db.prepare('DELETE FROM cards_fts WHERE rowid = ?')
-  const delCard = db.prepare('DELETE FROM cards WHERE id = ?')
+  const rows = stmt(db, 'SELECT id FROM cards WHERE path = ?').all(relPath)
+  const delFts = stmt(db, 'DELETE FROM cards_fts WHERE rowid = ?')
+  const delCard = stmt(db, 'DELETE FROM cards WHERE id = ?')
   for (const row of rows) {
     delFts.run(row.id)
     delCard.run(row.id)
@@ -492,7 +515,7 @@ function indexDocInto(db, root, kbId, relPath) {
   deleteCardsFor(db, relPath)
   let stats
   try { stats = statSync(file) } catch {
-    db.prepare('DELETE FROM docs WHERE path = ?').run(relPath)
+    stmt(db, 'DELETE FROM docs WHERE path = ?').run(relPath)
     return { cards: 0, missing: true }
   }
   const text = readFileSync(file, 'utf8')
@@ -508,7 +531,7 @@ function indexDocInto(db, root, kbId, relPath) {
   const userNote = toText(data.userNote)
   const aiNote = toText(data.aiNote)
 
-  db.prepare(`INSERT INTO docs(path,title,mtime,size,blocked,source,updated,tags,aliases,summary,card_count,kind)
+  stmt(db, `INSERT INTO docs(path,title,mtime,size,blocked,source,updated,tags,aliases,summary,card_count,kind)
     VALUES(?,?,?,?,?,?,?,?,?,?,0,?)
     ON CONFLICT(path) DO UPDATE SET title=excluded.title, mtime=excluded.mtime, size=excluded.size,
       blocked=excluded.blocked, source=excluded.source, updated=excluded.updated, tags=excluded.tags,
@@ -520,8 +543,11 @@ function indexDocInto(db, root, kbId, relPath) {
   let cards = 0
   if (!blocked) {
     const chunks = kind === 'source' ? chunkSource(body, title) : chunkMarkdown(body, title)
-    const insCard = db.prepare('INSERT INTO cards(cid,path,ord,crumb,heading,body,chars) VALUES(?,?,?,?,?,?,?)')
-    const insFts = db.prepare('INSERT INTO cards_fts(rowid, bigram, title, alias, summary) VALUES(?,?,?,?,?)')
+    const insCard = stmt(db, 'INSERT INTO cards(cid,path,ord,crumb,heading,body,chars) VALUES(?,?,?,?,?,?,?)')
+    const insFts = stmt(db, 'INSERT INTO cards_fts(rowid, bigram, title, alias, summary) VALUES(?,?,?,?,?)')
+    // 这些每个 chunk 都一样——以前在 4800 张卡片的循环里重复算。
+    const aliasBigram = bigramText([...aliases, ...tags].join(' ')) // 别名 + 标签都进检索
+    const summaryBigram = bigramText(kind === 'source' ? aiNote : summary)
     for (const chunk of chunks) {
       const cid = `${relPath}#${chunk.ord}`
       const result = insCard.run(cid, relPath, chunk.ord, chunk.crumb, chunk.heading, chunk.body, chunk.body.length)
@@ -532,19 +558,19 @@ function indexDocInto(db, root, kbId, relPath) {
           ? `${title}\n${chunk.body}\n${userNote}\n${aiNote}`
           : `${chunk.heading}\n${chunk.body}`),
         bigramText(`${title} ${chunk.heading} ${chunk.crumb}`),
-        bigramText([...aliases, ...tags].join(' ')), // 别名 + 标签都进检索（标签此前只给筛选框用）
-        bigramText(kind === 'source' ? aiNote : summary),
+        aliasBigram,
+        summaryBigram,
       )
       cards += 1
     }
   }
-  db.prepare('UPDATE docs SET card_count = ? WHERE path = ?').run(cards, relPath)
+  stmt(db, 'UPDATE docs SET card_count = ? WHERE path = ?').run(cards, relPath)
   return { cards, blocked }
 }
 
 export function indexDoc(root, kbId, relPath) {
   const db = openDb(root, kbId)
-  try { return indexDocInto(db, root, kbId, relPath) } finally { db.close() }
+  try { return withTransaction(db, () => indexDocInto(db, root, kbId, relPath)) } finally { db.close() }
 }
 
 /** 全量重建一个库的索引（索引可以随时丢，真值在 md 文件里）。 */
@@ -554,12 +580,14 @@ export function reindexKb(root, kbId) {
   let docs = 0
   let cards = 0
   try {
-    db.exec('DELETE FROM cards_fts; DELETE FROM cards; DELETE FROM docs;')
-    for (const rel of scanMarkdownFiles(root, kbId)) {
-      const outcome = indexDocInto(db, root, kbId, rel)
-      docs += 1
-      cards += outcome.cards ?? 0
-    }
+    withTransaction(db, () => {
+      db.exec('DELETE FROM cards_fts; DELETE FROM cards; DELETE FROM docs;')
+      for (const rel of scanMarkdownFiles(root, kbId)) {
+        const outcome = indexDocInto(db, root, kbId, rel)
+        docs += 1
+        cards += outcome.cards ?? 0
+      }
+    })
   } finally {
     db.close()
   }
@@ -807,8 +835,10 @@ export function deleteDoc(root, kbId, relPath) {
   rmSync(historyDirFor(root, kbId, relPath), { recursive: true, force: true })
   const db = openDb(root, kbId)
   try {
-    deleteCardsFor(db, relPath)
-    db.prepare('DELETE FROM docs WHERE path = ?').run(relPath)
+    withTransaction(db, () => {
+      deleteCardsFor(db, relPath)
+      stmt(db, 'DELETE FROM docs WHERE path = ?').run(relPath)
+    })
   } finally { db.close() }
   return { ok: true }
 }
@@ -833,9 +863,8 @@ export function deleteDocs(root, kbId, relPaths) {
   let db
   try { db = openDb(root, kbId) } catch { return { deleted, failed: failed + rels.length } }
   try {
-    const delDoc = db.prepare('DELETE FROM docs WHERE path = ?')
-    db.exec('BEGIN')
-    try {
+    const delDoc = stmt(db, 'DELETE FROM docs WHERE path = ?')
+    withTransaction(db, () => {
       for (const rel of new Set(rels)) {
         const file = docFile(root, kbId, rel)
         if (!existsSync(file)) { failed += 1; continue }
@@ -845,11 +874,7 @@ export function deleteDocs(root, kbId, relPaths) {
         delDoc.run(rel)
         deleted += 1
       }
-      db.exec('COMMIT')
-    } catch (error) {
-      try { db.exec('ROLLBACK') } catch { /* ignore */ }
-      throw error
-    }
+    })
   } finally { db.close() }
   return { deleted, failed }
 }
@@ -894,10 +919,10 @@ export function stats(root, kbId) {
   ensureIndex(root, kbId)
   const db = openDb(root, kbId)
   try {
-    const docs = Number(db.prepare('SELECT count(*) AS n FROM docs').get().n)
-    const cards = Number(db.prepare('SELECT count(*) AS n FROM cards').get().n)
-    const blocked = Number(db.prepare('SELECT count(*) AS n FROM docs WHERE blocked = 1').get().n)
-    return { docs, cards, blocked }
+    const row = stmt(db, `SELECT (SELECT count(*) FROM docs) AS docs,
+      (SELECT count(*) FROM cards) AS cards,
+      (SELECT count(*) FROM docs WHERE blocked = 1) AS blocked`).get()
+    return { docs: Number(row.docs), cards: Number(row.cards), blocked: Number(row.blocked) }
   } finally { db.close() }
 }
 

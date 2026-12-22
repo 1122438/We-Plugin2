@@ -2,7 +2,7 @@
 
 <img src="docs/screenshots/settings.png" width="860" alt="设置 → 私有知识库">
 
-`v1.0.1` · `DSH 0.3.x` · `MIT` · 仓库：[1122438/We-Plugin2](https://github.com/1122438/We-Plugin2)
+`v1.1.0` · `DSH 0.3.x` · `MIT` · 仓库：[1122438/We-Plugin2](https://github.com/1122438/We-Plugin2)
 
 给模型的**私有搜索引擎**：可写、可查、有目录。
 
@@ -27,7 +27,7 @@ front-matter：`title / kind / aliases / tags / summary / blocked / source / use
 
 - `kind: entry`（默认）= 条目，`kind: source` = 原文。**放在 `原文/` 下、又没写 kind 的，也当 source**（kb_write 兜底）。
 - `blocked: true` 的条目仍在设置页列表里，但 `kb_search` 永远搜不到；**引用**不受影响。
-- 中文检索：自己切 **bigram**（`今天天气很好` → `今天 天天 天气 气很 很好`）+ FTS5 BM25。标题 / 别名 / 标签 / 摘要 / 正文都查。
+- 中文检索：自己切 **bigram**（`今天天气很好` → `今天 天天 天气 气很 很好`）+ FTS5 BM25。 标题 / 别名 / 标签 / 摘要 / 正文都查。
 
 ## 工具
 
@@ -55,11 +55,11 @@ front-matter：`title / kind / aliases / tags / summary / blocked / source / use
 
 ## 设置页
 
-- 顶部：库下拉、类型页签（**默认「条目」**）、筛选框；下面一行是**类目** chips（人物 / 事件 / …，带数量；点一下只看该类）与「只看已屏蔽」。
-- 操作：右上「新建条目 / 新建原文 / 更多（新建库 / 重建索引 / 重命名库 / 删除库）」。
+- 顶部：库下拉、类型页签（**默认「条目」**）、筛选框、只看已屏蔽。
+- 分类：**类目**（路径第一段：人物 / 地点 / 物件 / 概念 / 事件）一排带数量的 chips；点一下只看该类，再点取消。
+- 操作：新建条目 / 新建原文 / 新建库 / 重建索引 / 重命名库 / 删除库。
 - 列表：平时只有「N 条 · 批量选择」；进入批量选择才出现全选 / 已选 N / 删除所选 / 退出（Esc 也能退）。
-- **单栏**：列表满宽（标题、类目、摘要）→ 点一条进入整页详情（标题、路径、时间 + 编辑 / 阅读，带「← 返回列表」）；详情页收起筛选行。
-- 阅读视图（默认）：摘要 / 别名 / 标签、**介绍**（条目）或**原文**（原文）装在一个可滚动、可拖高的框里（默认最高 176px），底下是出处。别名 / 标签 chip 可以点 → 用这个词筛列表；类目标签用强调色区分。
+- 阅读视图（默认）：摘要 / 别名 / 标签、**介绍**（条目）或**原文**（原文）装在一个可滚动、可拖高的框里（默认最高 176px），底下是出处。
 - 编辑：标题、摘要、别名、标签、介绍/原文；原文还有 用户备注 / AI 备注（两者都是 textarea）。
 - 批量删除是彻底的（文件 + 旧版 + 索引），弹窗确认后不可恢复。
 
@@ -69,9 +69,8 @@ front-matter：`title / kind / aliases / tags / summary / blocked / source / use
 - 「管理」打开弹层：
   - **本对话引用知识库** switch：开着时模型遇到设定 / 专有名词会先去 `kb_search`。
   - **下一次回答先搜一下知识库**：只对一轮生效，可点「撤回」取消。
-  - **搜索范围**：弹层里多选库（「所有库」或某几个库）。设了范围后，`kb_search` / `kb_read` / `kb_outline` 在工具层只允许这些库，`world-tree:index` 也只列它们；不选＝所有库。范围只管检索，**引用资料不受它限制**。
   - **引用**：引用某个条目或整个库（不限字数；已屏蔽的也能引用）。引用的资料会随每轮回答一起给模型，直到移除。
-- 状态存在 `sessions.json`（按 sessionId）：enabled / pending / citations / kbScope；空状态不留记录。
+- 状态存在 `sessions.json`（按 sessionId）；空状态不留记录。
 
 ## 自测
 
@@ -80,7 +79,7 @@ node test/unit.mjs     # core：front-matter / bigram / 切块 / 搜索 / 屏蔽
 node test/v2.test.mjs  # 原文 kind / 备注 / 库改名删除 / source 读法
 node test/v4.test.mjs  # 会话级状态读写
 node test/v5.test.mjs  # kind 兜底 / LIKE 转义 / 批量删除 / 会话回收 / 引用拼块 / readMax
-node test/v6.test.mjs  # kbScope：状态读写 + 工具层搜索范围
+node test/v6.test.mjs  # kbScope：状态 / 提示词 / 工具层硬约束
 node test/v7.test.mjs  # 标签进 FTS / 旧索引 schema 2→3 自动重建
 ```
 
@@ -92,5 +91,5 @@ node test/v7.test.mjs  # 标签进 FTS / 旧索引 schema 2→3 自动重建
 - **v5** 批量选择模式、弹层配色与设置页统一、会话状态进入页面就读。
 - **v6** 去掉两条小提示；`原文/` 下 kind 兜底；提示词加「拆条目」与 `kb_outline`。
 - **v7** 五类目 + 标签规则；介绍/原文的可滚动读框；「正文」改称「介绍」；默认筛选「条目」；元数据统一到「人物」。
-- **v1.0.1** 会话级搜索范围 `kbScope`（提示词 + 工具层硬限制）；HTTP 路由显式 `auth: 'required'`，`engines.dsh >=0.3.0-rc.1`。
-- **Unreleased** 类目 chips 浏览、标签 / 别名可点筛选、标签进检索索引（schema 3）。
+- **v1.0.1** 会话级搜索范围 `kbScope`（提示词 + 工具层硬限制）；HTTP 路由 `auth: required`；`engines.dsh >=0.3.0-rc.1`。
+- **v1.1.0** 索引写入事务化（重建 30.8s→0.38s）；类目筛选行；「移除」贴右；tags 进 FTS（schema 3）。

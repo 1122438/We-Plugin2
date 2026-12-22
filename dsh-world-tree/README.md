@@ -27,7 +27,7 @@ front-matter：`title / kind / aliases / tags / summary / blocked / source / use
 
 - `kind: entry`（默认）= 条目，`kind: source` = 原文。**放在 `原文/` 下、又没写 kind 的，也当 source**（kb_write 兜底）。
 - `blocked: true` 的条目仍在设置页列表里，但 `kb_search` 永远搜不到；**引用**不受影响。
-- 中文检索：自己切 **bigram**（`今天天气很好` → `今天 天天 天气 气很 很好`）+ FTS5 BM25。
+- 中文检索：自己切 **bigram**（`今天天气很好` → `今天 天天 天气 气很 很好`）+ FTS5 BM25。标题 / 别名 / 标签 / 摘要 / 正文都查。
 
 ## 工具
 
@@ -55,10 +55,10 @@ front-matter：`title / kind / aliases / tags / summary / blocked / source / use
 
 ## 设置页
 
-- 顶部：库下拉、类型页签（**默认「条目」**）、筛选框、只看已屏蔽。
+- 顶部：库下拉、类型页签（**默认「条目」**）、筛选框；下面一行是**类目** chips（人物 / 事件 / …，带数量；点一下只看该类）与「只看已屏蔽」。
 - 操作：新建条目 / 新建原文 / 新建库 / 重建索引 / 重命名库 / 删除库。
 - 列表：平时只有「N 条 · 批量选择」；进入批量选择才出现全选 / 已选 N / 删除所选 / 退出（Esc 也能退）。
-- 阅读视图（默认）：摘要 / 别名 / 标签、**介绍**（条目）或**原文**（原文）装在一个可滚动、可拖高的框里（默认最高 176px），底下是出处。
+- 阅读视图（默认）：摘要 / 别名 / 标签、**介绍**（条目）或**原文**（原文）装在一个可滚动、可拖高的框里（默认最高 176px），底下是出处。别名 / 标签 chip 可以点 → 用这个词筛列表；类目标签用强调色区分。
 - 编辑：标题、摘要、别名、标签、介绍/原文；原文还有 用户备注 / AI 备注（两者都是 textarea）。
 - 批量删除是彻底的（文件 + 旧版 + 索引），弹窗确认后不可恢复。
 
@@ -80,6 +80,7 @@ node test/v2.test.mjs  # 原文 kind / 备注 / 库改名删除 / source 读法
 node test/v4.test.mjs  # 会话级状态读写
 node test/v5.test.mjs  # kind 兜底 / LIKE 转义 / 批量删除 / 会话回收 / 引用拼块 / readMax
 node test/v6.test.mjs  # kbScope：状态读写 + 工具层搜索范围
+node test/v7.test.mjs  # 标签进 FTS / 旧索引 schema 2→3 自动重建
 ```
 
 ## 版本小记
@@ -91,3 +92,4 @@ node test/v6.test.mjs  # kbScope：状态读写 + 工具层搜索范围
 - **v6** 去掉两条小提示；`原文/` 下 kind 兜底；提示词加「拆条目」与 `kb_outline`。
 - **v7** 五类目 + 标签规则；介绍/原文的可滚动读框；「正文」改称「介绍」；默认筛选「条目」；元数据统一到「人物」。
 - **v1.0.1** 会话级搜索范围 `kbScope`（提示词 + 工具层硬限制）；HTTP 路由显式 `auth: 'required'`，`engines.dsh >=0.3.0-rc.1`。
+- **Unreleased** 类目 chips 浏览、标签 / 别名可点筛选、标签进检索索引（schema 3）。

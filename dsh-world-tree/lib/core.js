@@ -456,7 +456,7 @@ CREATE INDEX IF NOT EXISTS cards_path ON cards(path);
 CREATE VIRTUAL TABLE IF NOT EXISTS cards_fts USING fts5(bigram, title, alias, summary);
 `
 
-const SCHEMA_VERSION = 2
+const SCHEMA_VERSION = 3
 
 function openDb(root, kbId) {
   ensureDir(knowledgePaths(root).index)
@@ -532,7 +532,7 @@ function indexDocInto(db, root, kbId, relPath) {
           ? `${title}\n${chunk.body}\n${userNote}\n${aiNote}`
           : `${chunk.heading}\n${chunk.body}`),
         bigramText(`${title} ${chunk.heading} ${chunk.crumb}`),
-        bigramText(aliases.join(' ')),
+        bigramText([...aliases, ...tags].join(' ')), // 别名 + 标签都进检索（标签此前只给筛选框用）
         bigramText(kind === 'source' ? aiNote : summary),
       )
       cards += 1

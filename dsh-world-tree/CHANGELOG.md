@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- 设置页加「类目」浏览：路径第一段统计成 chips（人物 / 事件 / … + 数量），点一下只看该类目；「只看已屏蔽」挪到同一行。
+- 阅读视图里别名 / 标签 chip 可点：点一下用这个词筛列表；类目 tag 用强调色区分。
+- 标签进检索：tags 并进 FTS 的 alias 列（与别名同权重）；`SCHEMA_VERSION` 2 → 3，旧索引打开时自动重建。
+- `test/v7.test.mjs`（标签进 FTS、旧索引重建）。
+
 ## 1.0.1 — 2026-12-22
 
 - 所有 `/world-tree/*` HTTP 路由显式 `auth: 'required'`（走 DSH `webserver/authorize` 路由准入）；`engines.dsh` 收紧到 `>=0.3.0-rc.1`。

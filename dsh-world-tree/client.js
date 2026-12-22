@@ -82,6 +82,9 @@ window.__ModuleLoader__.load({
         'kind.entry': '条目',
         'kind.source': '原文',
         'kindLabel': '类型',
+        'cat.label': '类目',
+        'cat.all': '全部',
+        'chip.search': '点一下，按这个词筛选',
         'edit': '编辑',
         'readMode': '阅读',
         'sourceField': '出处',
@@ -199,6 +202,9 @@ window.__ModuleLoader__.load({
         'kind.entry': 'Entry',
         'kind.source': 'Source',
         'kindLabel': 'Kind',
+        'cat.label': 'Category',
+        'cat.all': 'All',
+        'chip.search': 'Click to filter by this word',
         'edit': 'Edit',
         'readMode': 'Read',
         'sourceField': 'Source',
@@ -489,6 +495,21 @@ window.__ModuleLoader__.load({
 .wt-scope-chip[data-on="true"] { border-color: var(--dsw-specific-accent, #4d6bfe);
   color: var(--dsw-specific-accent, #4d6bfe); background: color-mix(in srgb, var(--dsw-specific-accent, #4d6bfe) 10%, transparent); }
 .wt-scope-chip:disabled { opacity: .5; cursor: default; }
+.wt-catrow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: -4px; }
+.wt-cat-label { font-size: 11.5px; color: var(--dsw-alias-label-secondary); margin-right: 2px; }
+.wt-cat-chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 999px;
+  background: transparent; color: var(--dsw-alias-label-secondary); font-size: 11.5px; padding: 2px 9px;
+  cursor: pointer; font-family: inherit; }
+.wt-cat-chip:hover { color: var(--dsw-alias-label-primary); }
+.wt-cat-chip[data-active="true"] { border-color: var(--dsw-specific-accent, #4d6bfe); color: var(--dsw-specific-accent, #4d6bfe);
+  background: color-mix(in srgb, var(--dsw-specific-accent, #4d6bfe) 10%, transparent); }
+.wt-cat-n { font-size: 10px; opacity: .6; }
+.wt-onlyblocked { display: inline-flex; align-items: center; gap: 5px; margin-left: auto;
+  font-size: 12px; color: var(--dsw-alias-label-secondary); cursor: pointer; }
+.wt-chip-btn { cursor: pointer; font-family: inherit; background: transparent; line-height: 1.6; }
+.wt-chip-btn:hover { border-color: var(--dsw-specific-accent, #4d6bfe); color: var(--dsw-alias-label-primary); }
+.wt-chip-cat { border-color: color-mix(in srgb, var(--dsw-specific-accent, #4d6bfe) 45%, transparent);
+  color: var(--dsw-specific-accent, #4d6bfe); }
 .wt-kbcite { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .wt-kbcite-label { font-size: 11.5px; color: var(--dsw-alias-label-secondary); margin-right: 2px; }
 .wt-cite-list { display: flex; flex-direction: column; gap: 1px; max-height: 220px; overflow-y: auto;
@@ -695,6 +716,7 @@ function fmtTime(ms) {
       const [failed, setFailed] = React.useState(null)
       const [dialog, setDialog] = React.useState(null)
       const [kindFilter, setKindFilter] = React.useState('entry')
+      const [catFilter, setCatFilter] = React.useState('')
       const [docKind, setDocKind] = React.useState('entry')
       const [userNote, setUserNote] = React.useState('')
       const [aiNote, setAiNote] = React.useState('')
@@ -753,7 +775,7 @@ function fmtTime(ms) {
         setKbs(nextKbs)
         const wanted = typeof preferKbId === 'string' ? nextKbs.find((entry) => entry.id === preferKbId) : undefined
         const first = wanted ?? nextKbs[0]
-        if (first !== undefined) { setKb(first.id); await loadList(first.id) }
+        if (first !== undefined) { setKb(first.id); setCatFilter(''); await loadList(first.id) }
       }, [loadList])
 
       React.useEffect(() => { void boot() }, [boot])
@@ -762,6 +784,7 @@ function fmtTime(ms) {
         setKb(kbId)
         applyDoc(null)
         setNote(null)
+        setCatFilter('')
         // 换库就退出多选：两个库里可能有同路径的条目，选中不能带过去。
         setSelectMode(false)
         setCheckedPaths([])
@@ -891,8 +914,32 @@ function fmtTime(ms) {
       }
 
       const q = query.trim().toLowerCase()
+      /** 条目的类目 = 路径第一段（人物 / 地点 / 物件 / 概念 / 事件）。 */
+      const catOf = (entry) => {
+        const cut = String(entry.path ?? '').indexOf('/')
+        return cut > 0 ? entry.path.slice(0, cut) : ''
+      }
+      const catCounts = new Map()
+      for (const entry of docs) {
+        if ((entry.kind === 'source' ? 'source' : 'entry') !== 'entry') continue
+        const cat = catOf(entry)
+        if (cat === '') continue
+        catCounts.set(cat, (catCounts.get(cat) ?? 0) + 1)
+      }
+      const CAT_ORDER = ['人物', '地点', '物件', '概念', '事件']
+      const cats = [...catCounts.entries()].sort((a, b) => {
+        const ia = CAT_ORDER.indexOf(a[0]); const ib = CAT_ORDER.indexOf(b[0])
+        if (ia !== -1 || ib !== -1) {
+          if (ia === -1) return 1
+          if (ib === -1) return -1
+          return ia - ib
+        }
+        return a[0].localeCompare(b[0], 'zh-CN')
+      })
+      const pickChip = (text) => { setQuery(text); setCatFilter(''); setCheckedPaths([]) }
       const visible = docs.filter((entry) => {
         if (kindFilter !== 'all' && (entry.kind === 'source' ? 'source' : 'entry') !== kindFilter) return false
+        if (catFilter !== '' && catOf(entry) !== catFilter) return false
         if (onlyBlocked && entry.blocked !== true) return false
         if (q === '') return true
         const hay = (entry.title + '\n' + entry.path + '\n' + (entry.tags ?? []).join(',') + '\n' + (entry.aliases ?? []).join(',')).toLowerCase()
@@ -951,14 +998,30 @@ function fmtTime(ms) {
           h('div', { key: 'tabs', className: 'wt-tabs', role: 'tablist' }, ['all', 'entry', 'source'].map((value) => h('button', {
             key: value, type: 'button', role: 'tab', 'aria-selected': kindFilter === value,
             className: 'wt-tab', 'data-active': kindFilter === value ? 'true' : undefined,
-            onClick: () => { setKindFilter(value); setCheckedPaths([]) },
+            onClick: () => { setKindFilter(value); setCatFilter(''); setCheckedPaths([]) },
           }, tr('kind.' + value)))),
           h('input', {
             key: 'q', className: 'wt-input wt-grow', value: query, placeholder: tr('filter'),
             style: { flex: '1 1 200px' },
             onChange: (event) => { setQuery(event.target.value); setCheckedPaths([]) },
           }),
-          h('label', { key: 'b', style: { fontSize: '12px', display: 'inline-flex', gap: '5px', alignItems: 'center', color: 'var(--dsw-alias-label-secondary)' } }, [
+        ]),
+
+        h('div', { key: 'catrow', className: 'wt-catrow' }, [
+          ...(kindFilter === 'source' ? [] : [
+            h('span', { key: 'cl', className: 'wt-cat-label' }, tr('cat.label')),
+            h('button', {
+              key: 'call', type: 'button', className: 'wt-cat-chip',
+              'data-active': catFilter === '' ? 'true' : undefined, 'aria-pressed': catFilter === '',
+              onClick: () => { setCatFilter(''); setCheckedPaths([]) },
+            }, tr('cat.all')),
+            ...cats.map(([name, n]) => h('button', {
+              key: name, type: 'button', className: 'wt-cat-chip',
+              'data-active': catFilter === name ? 'true' : undefined, 'aria-pressed': catFilter === name,
+              onClick: () => { setCatFilter(catFilter === name ? '' : name); setCheckedPaths([]) },
+            }, [name, h('span', { key: 'n', className: 'wt-cat-n' }, String(n))])),
+          ]),
+          h('label', { key: 'b', className: 'wt-onlyblocked' }, [
             h('input', {
               key: 'c', type: 'checkbox', checked: onlyBlocked,
               onChange: (event) => { setOnlyBlocked(event.target.checked); setCheckedPaths([]) },
@@ -1189,11 +1252,18 @@ function fmtTime(ms) {
                     ]),
                     textToList(aliases).length === 0 ? null : h('div', { key: 'ar', className: 'wt-read-metarow' }, [
                       h('span', { key: 'l', className: 'wt-read-metalabel' }, tr('aliasesShort')),
-                      h('div', { key: 'c', className: 'wt-chips' }, textToList(aliases).map((alias, index) => h('span', { key: 'a' + index, className: 'wt-chip' }, alias))),
+                      h('div', { key: 'c', className: 'wt-chips' }, textToList(aliases).map((alias, index) => h('button', {
+                        key: 'a' + index, type: 'button', className: 'wt-chip wt-chip-btn', title: tr('chip.search'),
+                        onClick: () => pickChip(alias),
+                      }, alias))),
                     ]),
                     textToList(tags).length === 0 ? null : h('div', { key: 'tr', className: 'wt-read-metarow' }, [
                       h('span', { key: 'l', className: 'wt-read-metalabel' }, tr('tagsShort')),
-                      h('div', { key: 'c', className: 'wt-chips' }, textToList(tags).map((tag, index) => h('span', { key: 't' + index, className: 'wt-chip wt-chip-tag' }, tag))),
+                      h('div', { key: 'c', className: 'wt-chips' }, textToList(tags).map((tag, index) => h('button', {
+                        key: 't' + index, type: 'button', title: tr('chip.search'),
+                        className: 'wt-chip wt-chip-tag wt-chip-btn' + (doc !== null && tag === catOf(doc) ? ' wt-chip-cat' : ''),
+                        onClick: () => pickChip(tag),
+                      }, tag))),
                     ]),
                   ]),
                   h('div', { key: 'sec', className: 'wt-read-sec' }, [

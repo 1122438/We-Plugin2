@@ -2,13 +2,13 @@
 
 <img src="docs/screenshots/settings.png" width="860" alt="设置 → 私有知识库">
 
-`v1.1.0` · `DSH 0.3.x` · `MIT` · 仓库：[1122438/We-Plugin2](https://github.com/1122438/We-Plugin2)
+`v1.2.0` · `DSH 0.3.x` · `MIT` · 仓库：[1122438/We-Plugin2](https://github.com/1122438/We-Plugin2)
 
 给模型的**私有搜索引擎**：可写、可查、有目录。
 
 - 真值是 `~/.dsh/knowledge/store/<kb>/` 下的普通 `.md` 文件，索引是可随时重建的 SQLite（FTS5）。
 - 四个工具：`kb_search` / `kb_read` / `kb_write` / `kb_outline`（Host 层注册，所有预设的 agent 都能用）。
-- 内置 agent 预设 **「知识库整理」**（id `kb-curator`）：「只加提示词、不新造工具」，把收到的资料整理成卡片。
+- 内置 agent 预设 **「知识库整理」**（id `kb-curator`）：精简工具集（四个知识库工具 + 询问）；先读库里已有的卡片与标签，再决定写不写。
 - 设置 → **私有知识库**：看、改、筛选、屏蔽、批量删除。
 - 输入框下方 → **知识库**：本对话的开关 / 下一次先搜 / 引用条目或整库。
 
@@ -28,6 +28,7 @@ front-matter：`title / kind / aliases / tags / summary / blocked / source / use
 - `kind: entry`（默认）= 条目，`kind: source` = 原文。**放在 `原文/` 下、又没写 kind 的，也当 source**（kb_write 兜底）。
 - `blocked: true` 的条目仍在设置页列表里，但 `kb_search` 永远搜不到；**引用**不受影响。
 - 中文检索：自己切 **bigram**（`今天天气很好` → `今天 天天 天气 气很 很好`）+ FTS5 BM25。 标题 / 别名 / 标签 / 摘要 / 正文都查。
+- `kb_search` 的命中与 `kb_outline` 的目录都会显示 `别名` / `标签`；模型能看到库里已有的叫法。
 
 ## 工具
 
@@ -81,6 +82,7 @@ node test/v4.test.mjs  # 会话级状态读写
 node test/v5.test.mjs  # kind 兜底 / LIKE 转义 / 批量删除 / 会话回收 / 引用拼块 / readMax
 node test/v6.test.mjs  # kbScope：状态 / 提示词 / 工具层硬约束
 node test/v7.test.mjs  # 标签进 FTS / 旧索引 schema 2→3 自动重建
+node test/v8.test.mjs  # kb_search / kb_outline 输出显示 aliases / tags
 ```
 
 ## 版本小记
@@ -93,3 +95,4 @@ node test/v7.test.mjs  # 标签进 FTS / 旧索引 schema 2→3 自动重建
 - **v7** 五类目 + 标签规则；介绍/原文的可滚动读框；「正文」改称「介绍」；默认筛选「条目」；元数据统一到「人物」。
 - **v1.0.1** 会话级搜索范围 `kbScope`（提示词 + 工具层硬限制）；HTTP 路由 `auth: required`；`engines.dsh >=0.3.0-rc.1`。
 - **v1.1.0** 索引写入事务化（重建 30.8s→0.38s）；类目筛选行；「移除」贴右；tags 进 FTS（schema 3）。
+- **v1.2.0** kb-curator 预设瘦身（persona + compaction + ask_user）；kb_search / kb_outline 显示别名与标签；kb-curator 提示词按旧版优化。

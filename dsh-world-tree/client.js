@@ -576,7 +576,7 @@ function fmtTime(ms) {
           title: current === undefined ? '' : tr('kb') + '：' + current.name,
           onClick: () => setOpen(!open),
         }, [
-          h('span', { key: 'l' }, current === undefined ? '—' : current.name + ' · ' + current.id),
+          h('span', { key: 'l' }, current === undefined ? '—' : current.name),
           h('span', { key: 'c', className: 'wt-picker-caret', 'aria-hidden': true }, '▾'),
         ]),
         open ? h('div', { key: 'menu', className: 'wt-picker-menu', role: 'listbox' },
@@ -589,7 +589,7 @@ function fmtTime(ms) {
               setOpen(false)
               if (entry.id !== value) onChange(entry.id)
             },
-          }, entry.name + ' · ' + entry.id))) : null,
+          }, entry.name))) : null,
       ])
     }
 

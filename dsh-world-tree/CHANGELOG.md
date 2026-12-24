@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 — 2026-12-25
+
+- 整理预设 `kb-curator` 瘦身：只保留 persona + compaction + ask_user；去掉 bash/pwsh、fs、fs-search、jobs、schedule、skill、goal、planning、subagent/workflow、web、cordis、present、document、plugin manager/market 等工具。
+- `kb-curator` 的 persona 以旧版为底优化（约 1530 字）：保留写作分寸与步骤，先读旧卡和已有标签；去掉「一章 1～3 张」的硬配额。
+- `kb_search` 结果与 `kb_outline` 输出现在显示 `别名` / `标签`，模型能看到库里已有的标签写法。
+- 新测试 `test/v8.test.mjs`。
+- 设置页库选择器只显示库名（去掉 ` · 库id`）。
+
 ## 1.1.0 — 2026-12-23
 
 ### 性能
@@ -17,6 +25,7 @@
 
 - 操作按钮下新增「类目」筛选行：全部 / 人物 / 地点 / 物件 / 概念 / 事件（带数量）；点一下只看该类；统计挪到这一行右侧。
 - 引用条目的「移除」按钮贴右。
+- 知识库选择器不再在名称后拼 id：按钮和下拉项只显示库名。
 - 注意：v1.0.1 的「搜索范围」选择面板没有包含在这一版界面里；界面沿用 v1.0.0 的简洁版式。
 
 ## 1.0.1 — 2026-12-22

@@ -4,7 +4,7 @@
 
 **DeepSeek Harness 的私有知识库插件。** 你的设定、专有名词、私藏资料，模型不再靠「记得」——用的时候自己去翻。
 
-`v1.1.0` · `DSH 0.3.x` · `MIT` · 零运行时依赖
+`v1.2.0` · `DSH 0.3.x` · `MIT` · 零运行时依赖
 
 ![设置 → 私有知识库](dsh-world-tree/docs/screenshots/settings.png)
 
@@ -57,7 +57,7 @@ git clone https://github.com/1122438/We-Plugin2
 
 **② 压缩包**
 
-去 [Releases](https://github.com/1122438/We-Plugin2/releases) 下载 `dsh-world-tree-1.1.0.tgz`，添加插件时选这个 `.tgz`。
+去 [Releases](https://github.com/1122438/We-Plugin2/releases) 下载 `dsh-world-tree-1.2.0.tgz`，添加插件时选这个 `.tgz`。
 
 **③ 插件市场**
 
@@ -99,7 +99,7 @@ git clone https://github.com/1122438/We-Plugin2
 
 ```bash
 cd We-Plugin2
-npm test          # 7 个测试文件：core / 原文 / 会话状态 / v5 回归 / client 冒烟
+npm test          # 8 个测试文件：core / 原文 / 会话状态 / v5 回归 / v6 kbScope / v7 tag FTS / v8 输出 / client 冒烟
 npm run verify    # 语法检查 + 上面全部
 npm run pack:check
 ```

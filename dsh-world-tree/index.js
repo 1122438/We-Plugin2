@@ -54,6 +54,8 @@ function formatHit(hit, index) {
   lines.push(`${index + 1}) ${hit.title}  [${hit.cid}]`)
   lines.push(`   章节: ${hit.crumb === '' ? hit.heading : hit.crumb}${hit.updated === '' ? '' : ` · 更新 ${hit.updated}`}`)
   if (hit.summary !== '') lines.push(`   摘要: ${hit.summary}`)
+  if (Array.isArray(hit.aliases) && hit.aliases.length > 0) lines.push(`   别名: ${hit.aliases.join(' / ')}`)
+  if (Array.isArray(hit.tags) && hit.tags.length > 0) lines.push(`   标签: ${hit.tags.join(' / ')}`)
   lines.push(`   片段: ${hit.snippet}`)
   return lines.join('\n')
 }
@@ -284,6 +286,12 @@ function registerTools(ctx) {
           if (info === undefined) continue
           const cards = core.getCardsByDoc(root, kb.id, rel, '')
           const lines = [`《${info.front.title || rel}》  [${rel}]  · ${info.front.kind === 'source' ? '原文' : '条目'} · ${cards.length} 块`]
+          if (info.front.aliases.length > 0 || info.front.tags.length > 0) {
+            const bits = []
+            if (info.front.aliases.length > 0) bits.push(`别名: ${info.front.aliases.join(' / ')}`)
+            if (info.front.tags.length > 0) bits.push(`标签: ${info.front.tags.join(' / ')}`)
+            lines.push(`   ${bits.join('  ·  ')}`)
+          }
           for (const card of cards.slice(offset, offset + limit)) {
             lines.push(`  [${card.cid}] ${card.crumb}${card.heading && card.heading !== card.crumb ? ' · ' + card.heading : ''} · ${card.chars} 字`)
           }
@@ -313,6 +321,10 @@ function registerTools(ctx) {
       docs.slice(offset, offset + limit).forEach((doc, index) => {
         lines.push(`${offset + index + 1}. ${doc.title}  [${doc.path}]  · ${doc.kind === 'source' ? '原文' : '条目'}${doc.blocked ? ' · 已屏蔽' : ''}`)
         lines.push(`   ${doc.summary || '—'}  · 更新 ${doc.updated || '—'}`)
+        const meta = []
+        if (doc.aliases.length > 0) meta.push(`别名: ${doc.aliases.join(' / ')}`)
+        if (doc.tags.length > 0) meta.push(`标签: ${doc.tags.join(' / ')}`)
+        if (meta.length > 0) lines.push(`   ${meta.join('  ·  ')}`)
       })
       if (docs.length > offset + limit) lines.push(`…还有 ${docs.length - offset - limit} 条（用 offset 继续）`)
       lines.push('读正文：kb_read(doc="…")；看某篇的章节：kb_outline(doc="…")。')

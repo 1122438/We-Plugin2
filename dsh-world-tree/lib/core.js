@@ -635,7 +635,7 @@ export function searchCards(root, kbId, query, limit = LIMITS.searchDefault) {
     const safeLimit = Math.max(1, Math.min(Number.isFinite(limit) ? Math.floor(limit) : LIMITS.searchDefault, LIMITS.searchMax))
     const match = ftsQuery(tokens)
     const rows = db.prepare(`SELECT c.cid, c.path, c.ord, c.crumb, c.heading, c.body, c.chars,
-        d.title, d.summary, d.updated, bm25(cards_fts, 1.0, 3.0, 2.5, 2.0) AS score
+        d.title, d.summary, d.updated, d.tags, d.aliases, bm25(cards_fts, 1.0, 3.0, 2.5, 2.0) AS score
       FROM cards_fts
       JOIN cards c ON c.id = cards_fts.rowid
       JOIN docs d ON d.path = c.path
@@ -644,6 +644,8 @@ export function searchCards(root, kbId, query, limit = LIMITS.searchDefault) {
     return rows.map((row) => ({
       cid: row.cid, path: row.path, ord: Number(row.ord), crumb: row.crumb, heading: row.heading,
       body: row.body, chars: Number(row.chars), title: row.title, summary: row.summary,
+      tags: row.tags === '' ? [] : String(row.tags).split(','),
+      aliases: row.aliases === '' ? [] : String(row.aliases).split(','),
       updated: row.updated, score: Number(row.score),
     }))
   } finally {

@@ -331,13 +331,16 @@ export function readRegistry(root) {
   ensureDir(root)
   const paths = knowledgePaths(root)
   if (!existsSync(paths.registry)) return defaultRegistry()
-  try {
-    const parsed = JSON.parse(readFileSync(paths.registry, 'utf8'))
-    if (parsed !== null && typeof parsed === 'object' && Array.isArray(parsed.kbs)) return parsed
-  } catch {
-    /* 坏了就当空 */
+  let raw
+  try { raw = readFileSync(paths.registry, 'utf8') } catch (error) {
+    throw new Error(`kbs.json 读取失败，原文件保留：${paths.registry}（${error?.message ?? error}）`)
   }
-  return defaultRegistry()
+  try {
+    const parsed = JSON.parse(raw)
+    if (parsed !== null && typeof parsed === 'object' && Array.isArray(parsed.kbs)) return parsed
+  } catch { /* 下面统一报错 */ }
+  // 以前这里回退空 registry，ensureRoot 会把它重写成默认库 —— 原库清单就丢了。
+  throw new Error(`kbs.json 损坏，未自动覆盖（原文件保留）：${paths.registry}`)
 }
 
 export function writeRegistry(root, registry) {
@@ -832,9 +835,7 @@ export function setBlocked(root, kbId, relPath, blocked) {
 export function deleteDoc(root, kbId, relPath) {
   const file = docFile(root, kbId, relPath)
   if (!existsSync(file)) return { ok: false, code: 'missing' }
-  // 彻底删除：当前文件、它的旧版、索引里的行，一样不留。
-  rmSync(file, { force: true })
-  rmSync(historyDirFor(root, kbId, relPath), { recursive: true, force: true })
+  // 先提交索引删除，再删文件：索引事务失败时不会先把真值文件删掉。
   const db = openDb(root, kbId)
   try {
     withTransaction(db, () => {
@@ -842,6 +843,9 @@ export function deleteDoc(root, kbId, relPath) {
       stmt(db, 'DELETE FROM docs WHERE path = ?').run(relPath)
     })
   } finally { db.close() }
+  // 彻底删除：当前文件、它的旧版一样不留。
+  rmSync(file, { force: true })
+  rmSync(historyDirFor(root, kbId, relPath), { recursive: true, force: true })
   return { ok: true }
 }
 
@@ -864,20 +868,27 @@ export function deleteDocs(root, kbId, relPaths) {
 
   let db
   try { db = openDb(root, kbId) } catch { return { deleted, failed: failed + rels.length } }
+  const removable = []
   try {
     const delDoc = stmt(db, 'DELETE FROM docs WHERE path = ?')
     withTransaction(db, () => {
       for (const rel of new Set(rels)) {
-        const file = docFile(root, kbId, rel)
-        if (!existsSync(file)) { failed += 1; continue }
-        rmSync(file, { force: true })
-        rmSync(historyDirFor(root, kbId, rel), { recursive: true, force: true })
+        if (!existsSync(docFile(root, kbId, rel))) { failed += 1; continue }
         deleteCardsFor(db, rel)
         delDoc.run(rel)
-        deleted += 1
+        removable.push(rel)
       }
     })
   } finally { db.close() }
+
+  // 索引已提交，才开始删真值文件；事务中途失败不会丢文件。
+  for (const rel of removable) {
+    try {
+      rmSync(docFile(root, kbId, rel), { force: true })
+      rmSync(historyDirFor(root, kbId, rel), { recursive: true, force: true })
+      deleted += 1
+    } catch { failed += 1 }
+  }
   return { deleted, failed }
 }
 

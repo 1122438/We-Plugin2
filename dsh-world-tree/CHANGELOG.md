@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.1 — 2026-12-27
+
+- 适配 DSH 0.4.0-rc.1（tools / systemPrompt / session/event / webServer auth / 客户端 slots 检查通过；未改动接口）。
+- 数据安全：损坏的 `kbs.json` 现在直接报错并保留原文件，不再被 `ensureRoot` 当成空库覆盖。
+- 删除文档时先提交索引删除、再删真值文件；索引事务失败不会先丢文件。
+- 新测试 `test/v9.test.mjs`。
+
 ## 1.2.0 — 2026-12-25
 
 - 整理预设 `kb-curator` 瘦身：只保留 persona + compaction + ask_user；去掉 bash/pwsh、fs、fs-search、jobs、schedule、skill、goal、planning、subagent/workflow、web、cordis、present、document、plugin manager/market 等工具。

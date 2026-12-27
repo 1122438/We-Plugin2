@@ -2,7 +2,7 @@
 
 <img src="docs/screenshots/settings.png" width="860" alt="设置 → 私有知识库">
 
-`v1.2.0` · `DSH 0.3.x` · `MIT` · 仓库：[1122438/We-Plugin2](https://github.com/1122438/We-Plugin2)
+`v1.2.1` · `DSH 0.4.0-rc.1` · `MIT` · 仓库：[1122438/We-Plugin2](https://github.com/1122438/We-Plugin2)
 
 给模型的**私有搜索引擎**：可写、可查、有目录。
 
@@ -83,6 +83,7 @@ node test/v5.test.mjs  # kind 兜底 / LIKE 转义 / 批量删除 / 会话回收
 node test/v6.test.mjs  # kbScope：状态 / 提示词 / 工具层硬约束
 node test/v7.test.mjs  # 标签进 FTS / 旧索引 schema 2→3 自动重建
 node test/v8.test.mjs  # kb_search / kb_outline 输出显示 aliases / tags
+node test/v9.test.mjs  # 损坏的 kbs.json 不覆盖（数据安全）
 ```
 
 ## 版本小记
@@ -96,3 +97,4 @@ node test/v8.test.mjs  # kb_search / kb_outline 输出显示 aliases / tags
 - **v1.0.1** 会话级搜索范围 `kbScope`（提示词 + 工具层硬限制）；HTTP 路由 `auth: required`；`engines.dsh >=0.3.0-rc.1`。
 - **v1.1.0** 索引写入事务化（重建 30.8s→0.38s）；类目筛选行；「移除」贴右；tags 进 FTS（schema 3）。
 - **v1.2.0** kb-curator 预设瘦身（persona + compaction + ask_user）；kb_search / kb_outline 显示别名与标签；kb-curator 提示词按旧版优化。
+- **v1.2.1** 兼容 DSH 0.4.0-rc.1；损坏的 kbs.json 不再被覆盖；删除文档先提交索引再删文件。
